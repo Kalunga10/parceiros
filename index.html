@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Du'sono - Acesso ao Sistema de Pedidos</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <div class="logo-shimmer-wrap">
+        <div class="logo-fallback">DU'SONO</div>
+      </div>
+
+      <p class="login-subtitle">Faça login para acessar o sistema</p>
+
+      <div class="profile-box">
+        <label class="profile-radio">
+          <input type="radio" name="perfil" value="logista" checked />
+          Logista
+        </label>
+        <label class="profile-radio">
+          <input type="radio" name="perfil" value="fabrica" />
+          Fábrica
+        </label>
+      </div>
+
+      <div class="key-row">
+        <span id="lblKeyStatus" class="status-label status-err">● Key pendente</span>
+        <button type="button" id="btnOpenKeyModal" class="btn-key">🔑 Informar Key / URL</button>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="field-group">
+          <label id="lblLoginUser" class="field-label" for="loginUser">Usuário / E-mail</label>
+          <input
+            type="text"
+            id="loginUser"
+            placeholder="Digite seu usuário ou e-mail"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            enterkeyhint="next"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="loginPassword">Senha</label>
+          <div class="input-row">
+            <input
+              type="password"
+              id="loginPassword"
+              placeholder="Digite sua senha"
+              autocomplete="current-password"
+              enterkeyhint="go"
+            />
+            <button type="button" id="btnEyePass" class="btn-eye" title="Mostrar / ocultar" aria-label="Mostrar ou ocultar senha">👁</button>
+          </div>
+        </div>
+
+        <div class="reset-row">
+          <a href="#" id="linkResetPass" class="link-reset">Esqueceu ou deseja resetar a senha?</a>
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="btn-primary btn-login-submit">
+          ENTRAR
+        </button>
+
+        <div id="loginFeedback" class="login-feedback" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Configurar API / Key -->
+  <div id="apiKeyModal" class="modal-backdrop">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle">
+      <div class="modal-header">
+        <span id="apiKeyModalTitle" class="modal-title">Conexão com a API (URL e Key)</span>
+        <button type="button" class="modal-close" onclick="closeModal('apiKeyModal')" aria-label="Fechar modal">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted modal-help-text">
+          Informe a URL da API (local ou produção) e a chave fornecida para este terminal.
+        </p>
+        <div class="field-group">
+          <label class="field-label" for="modalApiUrl">URL da API</label>
+          <input
+            type="url"
+            inputmode="url"
+            id="modalApiUrl"
+            placeholder="Ex: https://dupedidos.onrender.com ou http://127.0.0.1:8000"
+            autocapitalize="none"
+            autocorrect="off"
+            enterkeyhint="next"
+          />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="modalApiKey">Chave de Acesso (API Key)</label>
+          <div class="input-row">
+            <input
+              type="password"
+              id="modalApiKey"
+              placeholder="Ex: ds_live_98a7s9d87a9sd87a..."
+              autocapitalize="none"
+              autocorrect="off"
+              enterkeyhint="done"
+            />
+            <button type="button" id="btnEyeKey" class="btn-eye" title="Mostrar / ocultar" aria-label="Mostrar ou ocultar chave">👁</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-neutral" onclick="closeModal('apiKeyModal')">Cancelar</button>
+        <button type="button" id="btnSaveApiKey" class="btn-primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", initLoginPage);</script>
+</body>
+</html>
