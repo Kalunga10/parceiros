@@ -55,20 +55,6 @@
       flex-wrap: wrap;
     }
 
-    .menu-toggle-mobile {
-      display: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 7px;
-      padding: 8px 12px;
-      min-height: 40px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
     .menu-item {
       position: relative;
       flex-shrink: 0;
@@ -118,8 +104,7 @@
     }
 
     .menu-item:hover .menu-dropdown,
-    .menu-item:focus-within .menu-dropdown,
-    .menu-item.open .menu-dropdown {
+    .menu-item:focus-within .menu-dropdown {
       display: flex;
     }
 
@@ -142,6 +127,19 @@
     }
 
     .menu-spacer { flex: 1; }
+
+    /* Bottom Navigation (Mobile) */
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    .mobile-more-backdrop {
+      display: none;
+    }
+
+    .mobile-more-sheet {
+      display: none;
+    }
 
     .app-container {
       max-width: 1280px;
@@ -375,11 +373,7 @@
       box-shadow: 0 0 0 3px rgba(27, 35, 128, 0.12);
     }
 
-    .search-input {
-      flex: 1 1 220px;
-      min-width: 0;
-    }
-
+    .search-input,
     .search-pill {
       flex: 1 1 220px;
       min-width: 0;
@@ -390,13 +384,8 @@
       text-align: center;
     }
 
-    .btn-add-linha {
-      padding: 4px 10px;
-    }
-
-    .btn-enviar-pedido {
-      padding: 14px 20px;
-    }
+    .btn-add-linha { padding: 4px 10px; }
+    .btn-enviar-pedido { padding: 14px 20px; }
 
     .kpi-grid {
       display: grid;
@@ -625,10 +614,7 @@
 
     .hidden { display: none !important; }
 
-    .modal-backdrop {
-      padding: 14px;
-    }
-
+    .modal-backdrop { padding: 14px; }
     .modal-dialog {
       width: 100%;
       max-height: 90dvh;
@@ -641,71 +627,16 @@
 
     @media (max-width: 768px) {
       .app-menubar {
-        position: sticky;
-        top: 0;
-        z-index: 200;
-        background: var(--ds-navy);
-        flex-wrap: wrap;
-        overflow: visible;
-        justify-content: space-between;
-      }
-
-      .menu-toggle-mobile {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .app-menubar .menu-btn,
-      .app-menubar .menu-item,
-      .app-menubar .menu-spacer {
         display: none;
-        width: 100%;
-      }
-
-      .app-menubar.menu-open {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        padding-bottom: 12px;
-        max-height: 75dvh;
-        overflow-y: auto;
-      }
-
-      .app-menubar.menu-open .menu-btn,
-      .app-menubar.menu-open .menu-item {
-        display: block;
-        width: 100%;
-        text-align: left;
-        background: rgba(255, 255, 255, 0.12);
-        color: #FFFFFF;
-        border-color: rgba(255, 255, 255, 0.22);
-      }
-
-      .app-menubar.menu-open .menu-dropdown {
-        position: static;
-        display: flex;
-        box-shadow: none;
-        background: var(--ds-navy-dark);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        margin-top: 4px;
-      }
-
-      .app-menubar.menu-open .menu-dropdown button {
-        color: #FFFFFF;
-      }
-
-      .app-menubar.menu-open .menu-dropdown button:hover {
-        background: rgba(255, 255, 255, 0.16);
-        color: #FFFFFF;
-      }
-
-      .menu-spacer {
-        display: none !important;
       }
 
       .app-container {
-        margin: 12px auto 20px;
+        margin: 12px auto 0;
+        padding:
+          0
+          max(12px, env(safe-area-inset-right))
+          calc(84px + env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
         gap: 12px;
       }
 
@@ -725,18 +656,14 @@
         min-height: 44px;
       }
 
-      .senha-label {
-        width: 100%;
-      }
+      .senha-label { width: 100%; }
 
       .pedido-footer {
         flex-direction: column;
         align-items: stretch;
       }
 
-      .total-card {
-        align-items: flex-start;
-      }
+      .total-card { align-items: flex-start; }
 
       .btn-enviar-pedido,
       .btn-key {
@@ -752,6 +679,105 @@
         width: 100%;
         min-height: 44px;
       }
+
+      .mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 300;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        background: var(--ds-navy);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 -6px 24px rgba(17, 22, 87, 0.24);
+        padding:
+          6px
+          max(6px, env(safe-area-inset-right))
+          max(6px, env(safe-area-inset-bottom))
+          max(6px, env(safe-area-inset-left));
+      }
+
+      .bottom-nav-btn {
+        background: transparent;
+        border: none;
+        color: rgba(255, 255, 255, 0.8);
+        border-radius: 10px;
+        padding: 6px 4px;
+        min-height: 50px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      .bottom-nav-btn span:first-child {
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .bottom-nav-btn.active {
+        background: #FFFFFF;
+        color: var(--ds-navy);
+      }
+
+      .mobile-more-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        z-index: 310;
+      }
+
+      .mobile-more-sheet.open {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 320;
+        background: #FFFFFF;
+        border-top-left-radius: 18px;
+        border-top-right-radius: 18px;
+        padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+        box-shadow: 0 -14px 36px rgba(15, 23, 42, 0.28);
+      }
+
+      .mobile-sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 800;
+        color: var(--ds-navy);
+        padding-bottom: 8px;
+        border-bottom: 1px solid #E2E8F0;
+      }
+
+      .mobile-sheet-btn {
+        background: #F8FAFC;
+        border: 1px solid #CBD5E1;
+        color: var(--ds-text);
+        border-radius: 10px;
+        padding: 12px 14px;
+        min-height: 46px;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .mobile-sheet-btn.danger {
+        background: var(--ds-danger-bg);
+        border-color: #FCA5A5;
+        color: var(--ds-danger-text);
+      }
     }
 
     @media (max-width: 640px) {
@@ -762,47 +788,43 @@
   </style>
 </head>
 <body>
-  <!-- BARRA DE MENU SUPERIOR -->
-  <nav class="app-menubar" id="appMenubar" aria-label="Menu principal">
-    <button type="button" class="menu-toggle-mobile" id="btnMenuMobile" aria-expanded="false" aria-controls="appMenubar">
-      ☰ Menu
-    </button>
-
-    <button class="menu-btn active" onclick="navegar('home')">Home</button>
+  <!-- BARRA DE MENU SUPERIOR (DESKTOP) -->
+  <nav class="app-menubar" aria-label="Menu principal">
+    <button class="menu-btn active" data-nav="home" onclick="irPara('home')">Home</button>
 
     <div class="menu-item">
-      <button class="menu-btn">Produtos ▾</button>
+      <button class="menu-btn" data-nav="produtos">Produtos ▾</button>
       <div class="menu-dropdown">
-        <button onclick="navegar('produtos')">Catálogo de produtos</button>
+        <button onclick="irPara('produtos')">Catálogo de produtos</button>
       </div>
     </div>
 
     <div class="menu-item">
-      <button class="menu-btn">Pedidos ▾</button>
+      <button class="menu-btn" data-nav="novo-pedido acompanhar-pedidos">Pedidos ▾</button>
       <div class="menu-dropdown">
-        <button onclick="navegar('novo-pedido')">Criar pedidos</button>
-        <button onclick="navegar('acompanhar-pedidos')">Meus pedidos</button>
+        <button onclick="irPara('novo-pedido')">Criar pedidos</button>
+        <button onclick="irPara('acompanhar-pedidos')">Meus pedidos</button>
       </div>
     </div>
 
     <div class="menu-item">
-      <button class="menu-btn">Vendas ▾</button>
+      <button class="menu-btn" data-nav="vendas">Vendas ▾</button>
       <div class="menu-dropdown">
-        <button onclick="navegar('vendas')">Informativo</button>
+        <button onclick="irPara('vendas')">Informativo</button>
       </div>
     </div>
 
     <div class="menu-item">
-      <button class="menu-btn">Estoques ▾</button>
+      <button class="menu-btn" data-nav="inventario">Estoques ▾</button>
       <div class="menu-dropdown">
-        <button onclick="navegar('inventario')">Inventário</button>
+        <button onclick="irPara('inventario')">Inventário</button>
       </div>
     </div>
 
     <div class="menu-item">
-      <button class="menu-btn">Perfil ▾</button>
+      <button class="menu-btn" data-nav="perfil">Perfil ▾</button>
       <div class="menu-dropdown">
-        <button onclick="navegar('perfil')">Editar perfil</button>
+        <button onclick="irPara('perfil')">Editar perfil</button>
       </div>
     </div>
 
@@ -815,7 +837,7 @@
   <main class="app-container">
     <!-- HEADER: LOGO + DADOS DO PARCEIRO -->
     <header class="card app-header">
-      <div class="header-logo" onclick="navegar('home')" title="Voltar para a tela inicial (Home)">
+      <div class="header-logo" onclick="irPara('home')" title="Voltar para a tela inicial (Home)">
         <span class="header-logo-title">Du'sono</span>
         <span class="header-logo-sub">COLCHÕES E ESTOFADOS</span>
       </div>
@@ -847,7 +869,7 @@
       </div>
     </section>
 
-    <!-- ==================== PÁGINA: PRODUTOS (produtos.pyw) ==================== -->
+    <!-- ==================== PÁGINA: PRODUTOS ==================== -->
     <section id="page-produtos" class="card page-section hidden">
       <div class="page-header">
         <div>
@@ -884,7 +906,7 @@
       </div>
     </section>
 
-    <!-- ==================== PÁGINA: NOVO PEDIDO (novo_pedido.pyw) ==================== -->
+    <!-- ==================== PÁGINA: NOVO PEDIDO ==================== -->
     <section id="page-novo-pedido" class="card page-section hidden">
       <div class="page-header">
         <div>
@@ -933,7 +955,7 @@
       </div>
     </section>
 
-    <!-- ==================== PÁGINA: ACOMPANHAR PEDIDOS (acompanhar_pedidos.pyw) ==================== -->
+    <!-- ==================== PÁGINA: ACOMPANHAR PEDIDOS ==================== -->
     <section id="page-acompanhar-pedidos" class="card page-section hidden">
       <div class="kpi-grid">
         <div class="kpi-card"><span class="kpi-label">PEDIDOS</span><span id="kpiPedTotal" class="kpi-value">0</span></div>
@@ -981,7 +1003,7 @@
       <div id="acompContador" class="text-muted fw-bold" style="font-size:12px;">Exibindo 0 pedido(s)</div>
     </section>
 
-    <!-- ==================== PÁGINA: VENDAS INFORMATIVO (principal.pyw) ==================== -->
+    <!-- ==================== PÁGINA: VENDAS INFORMATIVO ==================== -->
     <section id="page-vendas" class="card page-section hidden">
       <div class="page-header">
         <div>
@@ -1001,8 +1023,8 @@
       <div class="btn-group">
         <button class="btn-primary" onclick="abrirModalInformarVenda()">Informar vendas diárias</button>
         <button class="btn-secondary" onclick="carregarVendasApi(false)">Consultar histórico de vendas</button>
-        <button class="btn-neutral" onclick="navegar('novo-pedido')">Criar pedido</button>
-        <button class="btn-neutral" onclick="navegar('acompanhar-pedidos')">Meus pedidos</button>
+        <button class="btn-neutral" onclick="irPara('novo-pedido')">Criar pedido</button>
+        <button class="btn-neutral" onclick="irPara('acompanhar-pedidos')">Meus pedidos</button>
       </div>
 
       <div class="profile-card profile-card--soft">
@@ -1037,7 +1059,7 @@
       </div>
     </section>
 
-    <!-- ==================== PÁGINA: INVENTÁRIO (inventario.pyw) ==================== -->
+    <!-- ==================== PÁGINA: INVENTÁRIO ==================== -->
     <section id="page-inventario" class="card page-section hidden">
       <div class="kpi-grid">
         <div class="kpi-card"><span class="kpi-label">PEDIDO (ENTREGUE)</span><span id="invKpiPedido" class="kpi-value">0</span></div>
@@ -1085,7 +1107,7 @@
       </div>
     </section>
 
-    <!-- ==================== PÁGINA: PERFIL (perfil.pyw) ==================== -->
+    <!-- ==================== PÁGINA: PERFIL ==================== -->
     <section id="page-perfil" class="page-section page-perfil-section hidden">
       <div class="profile-card">
         <h3>Dados da Conta do Parceiro</h3>
@@ -1145,9 +1167,42 @@
     </footer>
   </main>
 
+  <!-- BOTTOM NAVIGATION (MOBILE) -->
+  <nav class="mobile-bottom-nav" aria-label="Navegação rápida mobile">
+    <button type="button" class="bottom-nav-btn active" data-bottom-nav="home" onclick="irPara('home')">
+      <span>🏠</span><span>Home</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-bottom-nav="produtos" onclick="irPara('produtos')">
+      <span>🛏️</span><span>Catálogo</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-bottom-nav="novo-pedido" onclick="irPara('novo-pedido')">
+      <span>➕</span><span>Pedido</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-bottom-nav="acompanhar-pedidos" onclick="irPara('acompanhar-pedidos')">
+      <span>📦</span><span>Pedidos</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" id="btnMaisMobile" onclick="toggleMoreSheet(true)">
+      <span>⋯</span><span>Mais</span>
+    </button>
+  </nav>
+
+  <!-- FOLHA "MAIS" (MOBILE) -->
+  <div id="mobileMoreBackdrop" class="mobile-more-backdrop" onclick="toggleMoreSheet(false)"></div>
+  <aside id="mobileMoreSheet" class="mobile-more-sheet" aria-label="Mais opções">
+    <div class="mobile-sheet-header">
+      <span>Mais opções</span>
+      <button type="button" class="btn-neutral" style="min-height:34px; padding:4px 10px;" onclick="toggleMoreSheet(false)">✕</button>
+    </div>
+    <button type="button" class="mobile-sheet-btn" onclick="irPara('vendas')">📊 Vendas — Informativo</button>
+    <button type="button" class="mobile-sheet-btn" onclick="irPara('inventario')">📋 Estoques — Inventário</button>
+    <button type="button" class="mobile-sheet-btn" onclick="irPara('perfil')">👤 Perfil — Editar conta</button>
+    <button type="button" class="mobile-sheet-btn" onclick="toggleMoreSheet(false); sincronizarTudo();">🔄 Sincronizar (Refresh)</button>
+    <button type="button" class="mobile-sheet-btn danger" onclick="toggleMoreSheet(false); confirmarSaida();">🚪 Sair</button>
+  </aside>
+
   <datalist id="datalistProdutos"></datalist>
 
-  <!-- MODAL: Detalhe do Produto -->
+  <!-- MODAIS -->
   <div id="detalheProdutoModal" class="modal-backdrop">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -1161,7 +1216,6 @@
     </div>
   </div>
 
-  <!-- MODAL: Resumo do Pedido -->
   <div id="resumoPedidoModal" class="modal-backdrop">
     <div class="modal-dialog modal-lg">
       <div class="modal-header">
@@ -1176,7 +1230,6 @@
     </div>
   </div>
 
-  <!-- MODAL: Detalhes do Pedido -->
   <div id="detalhesPedidoModal" class="modal-backdrop">
     <div class="modal-dialog modal-lg">
       <div class="modal-header">
@@ -1191,7 +1244,6 @@
     </div>
   </div>
 
-  <!-- MODAL: Informar Venda Diária -->
   <div id="informarVendaModal" class="modal-backdrop">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -1225,6 +1277,38 @@
 
   <script src="js/app.js"></script>
   <script>
+    function toggleMoreSheet(abrir) {
+      const backdrop = document.getElementById("mobileMoreBackdrop");
+      const sheet = document.getElementById("mobileMoreSheet");
+      if (!backdrop || !sheet) return;
+      backdrop.classList.toggle("open", Boolean(abrir));
+      sheet.classList.toggle("open", Boolean(abrir));
+    }
+
+    function atualizarEstadoNav(pagina) {
+      document.querySelectorAll(".app-menubar .menu-btn[data-nav]").forEach((btn) => {
+        const rotas = (btn.getAttribute("data-nav") || "").split(/\s+/);
+        btn.classList.toggle("active", rotas.includes(pagina));
+      });
+
+      document.querySelectorAll(".mobile-bottom-nav .bottom-nav-btn[data-bottom-nav]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-bottom-nav") === pagina);
+      });
+    }
+
+    function irPara(pagina) {
+      toggleMoreSheet(false);
+      if (typeof navegar === "function") {
+        navegar(pagina);
+      } else {
+        document.querySelectorAll("section[id^='page-']").forEach((sec) => {
+          sec.classList.toggle("hidden", sec.id !== `page-${pagina}`);
+        });
+      }
+      atualizarEstadoNav(pagina);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function obterResponsavel() {
       const elResp = document.getElementById("perfResp");
       const textoResp = elResp ? elResp.textContent.trim() : "";
@@ -1270,43 +1354,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       initMainApp();
       atualizarRodape();
-
-      const menubar = document.getElementById("appMenubar");
-      const btnMenuMobile = document.getElementById("btnMenuMobile");
-
-      if (btnMenuMobile && menubar) {
-        btnMenuMobile.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const aberto = menubar.classList.toggle("menu-open");
-          btnMenuMobile.setAttribute("aria-expanded", String(aberto));
-          btnMenuMobile.textContent = aberto ? "✕ Fechar" : "☰ Menu";
-        });
-      }
-
-      document.querySelectorAll(".menu-item > .menu-btn").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const item = btn.parentElement;
-          const jaAberto = item.classList.contains("open");
-          document.querySelectorAll(".menu-item.open").forEach((el) => el.classList.remove("open"));
-          if (!jaAberto) item.classList.add("open");
-        });
-      });
-
-      document.querySelectorAll(".menu-dropdown button, .app-menubar > .menu-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (menubar) menubar.classList.remove("menu-open");
-          if (btnMenuMobile) {
-            btnMenuMobile.setAttribute("aria-expanded", "false");
-            btnMenuMobile.textContent = "☰ Menu";
-          }
-          document.querySelectorAll(".menu-item.open").forEach((el) => el.classList.remove("open"));
-        });
-      });
-
-      document.addEventListener("click", () => {
-        document.querySelectorAll(".menu-item.open").forEach((el) => el.classList.remove("open"));
-      });
+      atualizarEstadoNav("home");
 
       ["perfResp", "parceiroBox"].forEach((id) => {
         const el = document.getElementById(id);
