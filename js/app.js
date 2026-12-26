@@ -1235,3 +1235,49 @@ async function trocarSenhaPerfil() {
     status.style.color = "var(--error)";
   }
 }
+
+// ==================== PONTE DE COMPATIBILIDADE & PREÇOS ====================
+window.Dusono = window.Dusono || {
+  apiUrl: (path) => {
+    const base = normalizarBaseUrl(state.apiUrl);
+    return `${base}${path.startsWith("/") ? path : "/" + path}`;
+  },
+  getHeaders: () => apiHeaders(true),
+  getSession: () => ({
+    username: state.username,
+    responsavel: state.parceiro?.responsavel,
+    apiUrl: normalizarBaseUrl(state.apiUrl),
+  }),
+  saudacaoPorHora,
+};
+
+function construirMapaPrecos(lista) {
+  const mapa = new Map();
+  for (const p of lista) {
+    const cod = String(p.codigo || p.sku || "").trim().toUpperCase();
+    const preco = Number(p.preco ?? p.preco_unitario ?? 0);
+    if (cod && Number.isFinite(preco) && preco >= 0) {
+      mapa.set(cod, preco);
+    }
+  }
+  return mapa;
+}
+
+async function obterMapaPrecosProdutosApi(forcarRecarga = false) {
+  if (!forcarRecarga && Array.isArray(state.produtos) && state.produtos.length > 0) {
+    return construirMapaPrecos(state.produtos);
+  }
+
+  let data = null;
+  try {
+    data = await apiFetch("/api/v1/produtos/");
+  } catch (_) {
+    data = await apiFetch("/api/v1/produtos");
+  }
+
+  const lista = Array.isArray(data)
+    ? data
+    : (data.produtos || data.results || []);
+  state.produtos = lista.map(normalizarProduto);
+  return construirMapaPrecos(state.produtos);
+}
