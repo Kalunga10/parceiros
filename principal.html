@@ -55,6 +55,20 @@
       flex-wrap: wrap;
     }
 
+    .menu-toggle-mobile {
+      display: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 7px;
+      padding: 8px 12px;
+      min-height: 40px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
     .menu-item {
       position: relative;
       flex-shrink: 0;
@@ -104,7 +118,8 @@
     }
 
     .menu-item:hover .menu-dropdown,
-    .menu-item:focus-within .menu-dropdown {
+    .menu-item:focus-within .menu-dropdown,
+    .menu-item.open .menu-dropdown {
       display: flex;
     }
 
@@ -622,18 +637,50 @@
 
     @media (max-width: 768px) {
       .app-menubar {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+        flex-wrap: wrap;
+        overflow: visible;
+        justify-content: space-between;
       }
 
-      .app-menubar::-webkit-scrollbar {
+      .menu-toggle-mobile {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .app-menubar .menu-btn,
+      .app-menubar .menu-item,
+      .app-menubar .menu-spacer {
         display: none;
+        width: 100%;
+      }
+
+      .app-menubar.menu-open .menu-btn,
+      .app-menubar.menu-open .menu-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+      }
+
+      .app-menubar.menu-open .menu-dropdown {
+        position: static;
+        box-shadow: none;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        margin-top: 4px;
+      }
+
+      .app-menubar.menu-open .menu-dropdown button {
+        color: #FFFFFF;
+      }
+
+      .app-menubar.menu-open .menu-dropdown button:hover {
+        background: rgba(255, 255, 255, 0.16);
+        color: #FFFFFF;
       }
 
       .menu-spacer {
-        display: none;
+        display: none !important;
       }
 
       .app-container {
@@ -695,7 +742,11 @@
 </head>
 <body>
   <!-- BARRA DE MENU SUPERIOR -->
-  <nav class="app-menubar" aria-label="Menu principal">
+  <nav class="app-menubar" id="appMenubar" aria-label="Menu principal">
+    <button type="button" class="menu-toggle-mobile" id="btnMenuMobile" aria-expanded="false" aria-controls="appMenubar">
+      ☰ Menu
+    </button>
+
     <button class="menu-btn active" onclick="navegar('home')">Home</button>
 
     <div class="menu-item">
@@ -855,7 +906,7 @@
         <div id="pedResumoTexto" class="pedido-resumo-pill">Resumo: 0 item(ns) • 0 un.</div>
         <div class="total-card">
           <span>TOTAL DO PEDIDO</span>
-          <strong id="pedTotalValor">R$ 0,00</strong>
+          <strong id="pedTotalValor">R\$ 0,00</strong>
         </div>
         <button class="btn-primary btn-enviar-pedido" onclick="abrirResumoPedido()">Revisar e Enviar Pedido</button>
       </div>
@@ -867,7 +918,7 @@
         <div class="kpi-card"><span class="kpi-label">PEDIDOS</span><span id="kpiPedTotal" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">EM ANÁLISE</span><span id="kpiPedAnalise" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">UNIDADES</span><span id="kpiPedUnidades" class="kpi-value">0</span></div>
-        <div class="kpi-card highlight"><span class="kpi-label">TOTAL CONGELADO</span><span id="kpiPedValor" class="kpi-value">R$ 0,00</span></div>
+        <div class="kpi-card highlight"><span class="kpi-label">TOTAL CONGELADO</span><span id="kpiPedValor" class="kpi-value">R\$ 0,00</span></div>
       </div>
 
       <div class="filters-bar">
@@ -920,9 +971,9 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card"><span class="kpi-label">LIMITE DE CRÉDITO</span><span id="vendasKpiLimite" class="kpi-value">R$ 0,00</span></div>
-        <div class="kpi-card"><span class="kpi-label">CRÉDITO COMPROMETIDO</span><span id="vendasKpiUsado" class="kpi-value">R$ 0,00</span></div>
-        <div class="kpi-card"><span class="kpi-label">DISPONÍVEL PARA VENDA</span><span id="vendasKpiDisp" class="kpi-value">R$ 0,00</span></div>
+        <div class="kpi-card"><span class="kpi-label">LIMITE DE CRÉDITO</span><span id="vendasKpiLimite" class="kpi-value">R\$ 0,00</span></div>
+        <div class="kpi-card"><span class="kpi-label">CRÉDITO COMPROMETIDO</span><span id="vendasKpiUsado" class="kpi-value">R\$ 0,00</span></div>
+        <div class="kpi-card"><span class="kpi-label">DISPONÍVEL PARA VENDA</span><span id="vendasKpiDisp" class="kpi-value">R\$ 0,00</span></div>
         <div class="kpi-card"><span class="kpi-label">OCUPAÇÃO DO LIMITE</span><span id="vendasKpiPct" class="kpi-value">0%</span></div>
       </div>
 
@@ -941,7 +992,7 @@
             <select id="vendasMes" onchange="carregarVendasApi(true)"></select>
             <label style="font-size:12px;">Ano:</label>
             <select id="vendasAno" onchange="carregarVendasApi(true)"></select>
-            <span id="vendasTotalPeriodo" class="text-primary fw-bold" style="font-size:12px;">Total no filtro: R$ 0,00</span>
+            <span id="vendasTotalPeriodo" class="text-primary fw-bold" style="font-size:12px;">Total no filtro: R\$ 0,00</span>
           </div>
         </div>
         <div class="table-wrap">
@@ -971,7 +1022,7 @@
         <div class="kpi-card"><span class="kpi-label">PEDIDO (ENTREGUE)</span><span id="invKpiPedido" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">CONTADO NA LOJA</span><span id="invKpiContado" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">VENDIDO NO PERÍODO</span><span id="invKpiVendido" class="kpi-value">0</span></div>
-        <div class="kpi-card highlight"><span class="kpi-label">VALOR A ACERTAR</span><span id="invKpiValor" class="kpi-value">R$ 0,00</span></div>
+        <div class="kpi-card highlight"><span class="kpi-label">VALOR A ACERTAR</span><span id="invKpiValor" class="kpi-value">R\$ 0,00</span></div>
       </div>
 
       <div class="filters-bar">
@@ -1132,7 +1183,7 @@
           <input type="date" id="vendaData" />
         </div>
         <div class="field-group">
-          <label class="field-label" for="vendaValor">Valor total (R$)</label>
+          <label class="field-label" for="vendaValor">Valor total (R\$)</label>
           <input type="number" id="vendaValor" step="0.01" min="0" value="0.00" />
         </div>
         <div class="field-group">
@@ -1180,38 +1231,3 @@
       const achado = candidatas.find((v) => typeof v === "string" && v.trim().length > 0);
       return achado ? achado.trim() : "Parceiro";
     }
-
-    function atualizarRodape() {
-      const agora = new Date();
-      const saudacao = (window.Dusono && typeof Dusono.saudacaoPorHora === "function")
-        ? Dusono.saudacaoPorHora(agora.getHours())
-        : (agora.getHours() < 12 ? "Bom dia" : agora.getHours() < 18 ? "Boa tarde" : "Boa noite");
-      const dataFmt = (window.Dusono && typeof Dusono.formatarDataExtenso === "function")
-        ? Dusono.formatarDataExtenso(agora)
-        : agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-      const elGreeting = document.getElementById("footerGreeting");
-      const elDate = document.getElementById("footerDate");
-      if (elGreeting) elGreeting.textContent = `${saudacao}, ${obterResponsavel()}.`;
-      if (elDate) elDate.textContent = dataFmt;
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      initMainApp();
-      atualizarRodape();
-
-      ["perfResp", "parceiroBox"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-          new MutationObserver(atualizarRodape).observe(el, {
-            childList: true,
-            characterData: true,
-            subtree: true,
-          });
-        }
-      });
-
-      setInterval(atualizarRodape, 30000);
-    });
-  </script>
-</body>
-</html>
