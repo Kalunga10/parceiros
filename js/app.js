@@ -3,21 +3,11 @@
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 const ITENS_POR_PAGINA = 20;
 
-const CACHE_KEYS = {
-  produtos: "dusono_cache_produtos",
-  pedidos: "dusono_cache_pedidos",
-  inventario: "dusono_cache_inventario",
-  vendas: "dusono_cache_vendas",
-  parceiro: "dusono_parceiro",
-  sessao: "dusono_session",
-};
-
 const state = {
   apiUrl: localStorage.getItem("dusono_api_url") || DEFAULT_API_BASE_URL,
   apiKey: localStorage.getItem("dusono_api_key") || "",
   token: localStorage.getItem("dusono_token") || "",
   username: localStorage.getItem("dusono_username") || "Parceiro",
-  perfil: "lojista",
   parceiro: {
     id: null,
     nome: "Du'sono Colchões e Estofados",
@@ -55,86 +45,6 @@ function normalizarBaseUrl(url) {
   if (!clean) return DEFAULT_API_BASE_URL;
   clean = clean.replace(/\/api\/v1\/login$/, "").replace(/\/api\/v1$/, "");
   return clean || DEFAULT_API_BASE_URL;
-}
-
-function lerCache(chave, fallback = null) {
-  try {
-    const raw = localStorage.getItem(chave);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function salvarCache(chave, valor) {
-  try {
-    localStorage.setItem(chave, JSON.stringify(valor));
-  } catch {
-    // Ignora limite de quota do navegador
-  }
-}
-
-function hidratarSessaoCache() {
-  const sessao = lerCache(CACHE_KEYS.sessao, null);
-  if (sessao && typeof sessao === "object") {
-    if (sessao.api_url || sessao.base_url) {
-      state.apiUrl = normalizarBaseUrl(sessao.api_url || sessao.base_url);
-      localStorage.setItem("dusono_api_url", state.apiUrl);
-    }
-    if (sessao.api_key) {
-      state.apiKey = sessao.api_key;
-      localStorage.setItem("dusono_api_key", state.apiKey);
-    }
-    if (sessao.token) {
-      state.token = sessao.token;
-      localStorage.setItem("dusono_token", state.token);
-    }
-    if (sessao.username) {
-      state.username = sessao.username;
-      localStorage.setItem("dusono_username", state.username);
-    }
-    if (sessao.perfil) {
-      state.perfil = sessao.perfil;
-    }
-    if (sessao.parceiro && typeof sessao.parceiro === "object") {
-      state.parceiro = { ...state.parceiro, ...sessao.parceiro };
-      salvarCache(CACHE_KEYS.parceiro, state.parceiro);
-    }
-  }
-
-  const savedParceiro = lerCache(CACHE_KEYS.parceiro, null);
-  if (savedParceiro && typeof savedParceiro === "object") {
-    state.parceiro = { ...state.parceiro, ...savedParceiro };
-  }
-}
-
-function hidratarDadosCache() {
-  const prods = lerCache(CACHE_KEYS.produtos, null);
-  if (Array.isArray(prods) && prods.length > 0) {
-    state.produtos = prods.map(normalizarProduto);
-  }
-
-  const peds = lerCache(CACHE_KEYS.pedidos, null);
-  if (Array.isArray(peds)) {
-    state.pedidos = peds;
-    state.pedidosFiltrados = [...peds];
-  }
-
-  const invCache = lerCache(CACHE_KEYS.inventario, null);
-  if (invCache && typeof invCache === "object") {
-    if (Array.isArray(invCache.itens)) state.inventario = invCache.itens;
-    if (invCache.status) state.inventarioStatus = invCache.status;
-  }
-
-  const vendasCache = lerCache(CACHE_KEYS.vendas, null);
-  if (Array.isArray(vendasCache)) {
-    state.vendas = vendasCache;
-  }
-}
-
-function temSessaoEmCache() {
-  const sessao = lerCache(CACHE_KEYS.sessao, null);
-  return Boolean((sessao && (sessao.token || sessao.username)) || state.token || state.apiKey);
 }
 
 function normalizarChaveNfe(chave) {
@@ -226,36 +136,30 @@ const MOCK_PRODUTOS = [
 
 // ==================== LOGIN ====================
 function initLoginPage() {
-  hidratarSessaoCache();
-
-  const params = new URLSearchParams(window.location.search);
-  const forcarLogin = params.get("login") === "1" || params.get("forceLogin") === "1";
-  const perfil = getPerfilLogin();
-
-  if (!forcarLogin && temSessaoEmCache()) {
-    window.location.href = perfil === "fabrica" ? "admin.html" : "principal.html";
-    return;
-  }
-
   const btnKey = document.getElementById("btnOpenKeyModal");
   const form = document.getElementById("loginForm");
   const btnEyePass = document.getElementById("btnEyePass");
   const inputPass = document.getElementById("loginPassword");
   const linkReset = document.getElementById("linkResetPass");
-
-  const lblUser = document.getElementById("lblLoginUser");
-  const inpUser = document.getElementById("loginUser");
-  if (lblUser && inpUser) {
-    if (perfil === "fabrica") {
-      lblUser.textContent = "Usuário da Fábrica (conferente / gerente)";
-      inpUser.placeholder = "Digite seu usuário interno da fábrica";
-    } else {
-      lblUser.textContent = "Usuário / E-mail";
-      inpUser.placeholder = "Digite seu usuário ou e-mail";
-    }
-  }
+  const radios = document.querySelectorAll('input[name="perfil"]');
 
   atualizarStatusKeyLogin();
+
+  radios.forEach((r) => {
+    r.addEventListener("change", () => {
+      const perfil = getPerfilLogin();
+      const lblUser = document.getElementById("lblLoginUser");
+      const inpUser = document.getElementById("loginUser");
+      if (perfil === "fabrica") {
+        lblUser.textContent = "Usuário da Fábrica (conferente / gerente)";
+        inpUser.placeholder = "Digite seu usuário interno da fábrica";
+      } else {
+        lblUser.textContent = "Usuário / E-mail";
+        inpUser.placeholder = "Digite seu usuário ou e-mail";
+      }
+      atualizarStatusKeyLogin();
+    });
+  });
 
   if (btnEyePass && inputPass) {
     btnEyePass.addEventListener("click", () => {
@@ -317,6 +221,7 @@ function initLoginPage() {
       const btn = document.getElementById("btnLoginSubmit");
       const usuario = document.getElementById("loginUser").value.trim();
       const senha = document.getElementById("loginPassword").value.trim();
+      const perfil = getPerfilLogin();
 
       if (!state.apiKey) {
         document.getElementById("modalApiUrl").value = state.apiUrl;
@@ -344,18 +249,9 @@ function initLoginPage() {
         localStorage.setItem("dusono_token", state.token);
         localStorage.setItem("dusono_username", usuario);
         if (data.parceiro) {
-          salvarCache(CACHE_KEYS.parceiro, data.parceiro);
+          localStorage.setItem("dusono_parceiro", JSON.stringify(data.parceiro));
         }
-        salvarCache(CACHE_KEYS.sessao, {
-          username: usuario,
-          token: state.token,
-          api_key: state.apiKey,
-          api_url: state.apiUrl,
-          base_url: normalizarBaseUrl(state.apiUrl),
-          perfil,
-          parceiro: data.parceiro || null,
-        });
-        window.location.href = perfil === "fabrica" ? "admin.html" : "principal.html";
+        window.location.href = "principal.html";
       } catch (err) {
         feedback.textContent = `Erro: ${err.message}`;
       } finally {
@@ -367,11 +263,8 @@ function initLoginPage() {
 }
 
 function getPerfilLogin() {
-  if (window.DUSONO_PERFIL_FIXO) return String(window.DUSONO_PERFIL_FIXO).toLowerCase();
-  if (document.body && document.body.dataset && document.body.dataset.perfil) {
-    return String(document.body.dataset.perfil).toLowerCase();
-  }
-  return state.perfil || "lojista";
+  const checked = document.querySelector('input[name="perfil"]:checked');
+  return checked ? checked.value : "logista";
 }
 
 function atualizarStatusKeyLogin() {
@@ -379,7 +272,7 @@ function atualizarStatusKeyLogin() {
   const btn = document.getElementById("btnOpenKeyModal");
   if (!lbl || !btn) return;
   const host = state.apiUrl.replace(/^https?:\/\//, "").split("/")[0];
-  const perfilTxt = getPerfilLogin() === "fabrica" ? "Fábrica" : "Lojista";
+  const perfilTxt = getPerfilLogin() === "fabrica" ? "Fábrica" : "Logista";
   if (state.apiKey) {
     lbl.textContent = `● ${perfilTxt} OK · ${host}`;
     lbl.className = "status-label status-ok";
@@ -393,55 +286,42 @@ function atualizarStatusKeyLogin() {
 
 // ==================== PAINEL PRINCIPAL (SPA) ====================
 function initMainApp() {
-  hidratarSessaoCache();
-  hidratarDadosCache();
+  const savedParceiro = localStorage.getItem("dusono_parceiro");
+  if (savedParceiro) {
+    try { state.parceiro = { ...state.parceiro, ...JSON.parse(savedParceiro) }; } catch {}
+  }
 
   atualizarHeaderParceiro();
   atualizarRodape();
   setInterval(atualizarRodape, 30000);
 
+  // Partículas zzz na Home
   criarParticulasZzz();
 
+  // Inicializa data de período do inventário
   const dtPer = document.getElementById("invPeriodo");
   if (dtPer) {
     const now = new Date();
     dtPer.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   }
 
+  // Inicializa filtros de mês/ano em Vendas
   initVendasFiltros();
+
+  // Inicializa primeira linha em Novo Pedido
   adicionarLinhaPedido(false);
 
-  // Prepara filtros de produtos com o cache existente antes de abrir a Home
-  if (state.produtos.length > 0) {
-    popularFiltrosProdutos();
-    popularDatalistProdutos();
-    aplicarFiltrosProdutos();
-  }
-
+  // Carrega dados iniciais
+  carregarParceiroApi();
   navegar("home");
 
-  // Sincroniza em segundo plano apenas se houver rede e API Key configurada
-  if (navigator.onLine && state.apiKey) {
-    sincronizarEmSegundoPlano();
-  }
-
+  // Atalho F5 para Refresh customizado
   document.addEventListener("keydown", (e) => {
     if (e.key === "F5") {
       e.preventDefault();
       sincronizarTudo();
     }
   });
-}
-
-async function sincronizarEmSegundoPlano() {
-  await Promise.allSettled([
-    carregarParceiroApi(),
-    carregarProdutosApi(true),
-    carregarPedidosApi(true),
-    carregarInventarioApi(true),
-    carregarVendasApi(true),
-  ]);
-  atualizarVendasKpis();
 }
 
 function criarParticulasZzz() {
@@ -506,29 +386,14 @@ function navegar(pagina) {
   const target = document.getElementById(`page-${pagina}`);
   if (target) target.classList.remove("hidden");
 
-  if (pagina === "produtos") {
-    popularFiltrosProdutos();
-    popularDatalistProdutos();
-    aplicarFiltrosProdutos();
-    if (state.produtos.length === 0 || navigator.onLine) carregarProdutosApi(true);
-  }
-  if (pagina === "novo-pedido") {
-    popularDatalistProdutos();
-    if (state.produtos.length === 0 && navigator.onLine) carregarProdutosApi(true);
-  }
-  if (pagina === "acompanhar-pedidos") {
-    aplicarFiltrosPedidos();
-    if (navigator.onLine) carregarPedidosApi(true);
-  }
+  if (pagina === "produtos" && state.produtos.length === 0) carregarProdutosApi(true);
+  if (pagina === "novo-pedido" && state.produtos.length === 0) carregarProdutosApi(true);
+  if (pagina === "acompanhar-pedidos") carregarPedidosApi(true);
   if (pagina === "vendas") {
     atualizarVendasKpis();
-    renderizarVendasTabela();
-    if (navigator.onLine) carregarVendasApi(true);
+    carregarVendasApi(true);
   }
-  if (pagina === "inventario") {
-    renderizarInventario();
-    if (navigator.onLine) carregarInventarioApi(true);
-  }
+  if (pagina === "inventario") carregarInventarioApi(true);
   if (pagina === "perfil") atualizarTelaPerfil();
 }
 
@@ -540,7 +405,6 @@ async function sincronizarTudo() {
       carregarProdutosApi(true),
       carregarPedidosApi(true),
       carregarInventarioApi(true),
-      carregarVendasApi(true),
     ]);
     atualizarVendasKpis();
     atualizarRodape();
@@ -552,8 +416,7 @@ async function sincronizarTudo() {
 function confirmarSaida() {
   if (confirm("Deseja realmente fechar e deslogar do sistema?")) {
     localStorage.removeItem("dusono_token");
-    localStorage.removeItem(CACHE_KEYS.sessao);
-    window.location.href = "index.html?login=1";
+    window.location.href = "index.html";
   }
 }
 
@@ -565,23 +428,22 @@ async function carregarParceiroApi() {
     const dados = payload.parceiro || payload;
     if (dados && typeof dados === "object") {
       state.parceiro = { ...state.parceiro, ...dados };
-      salvarCache(CACHE_KEYS.parceiro, state.parceiro);
+      localStorage.setItem("dusono_parceiro", JSON.stringify(state.parceiro));
       atualizarHeaderParceiro();
     }
   } catch {}
 }
 
-// ==================== PRODUTOS ====================
+// ==================== PRODUTOS (produtos.pyw) ====================
 async function carregarProdutosApi(silencioso = false) {
   setLoading(true, "Carregando produtos...");
   try {
     const data = await apiFetch("/api/v1/produtos");
     const lista = Array.isArray(data) ? data : (data.produtos || []);
     state.produtos = lista.map(normalizarProduto);
-    salvarCache(CACHE_KEYS.produtos, state.produtos);
   } catch (err) {
     if (state.produtos.length === 0) state.produtos = MOCK_PRODUTOS.map(normalizarProduto);
-    if (!silencioso) alert(`API de Produtos indisponível (${err.message}). Exibindo catálogo em cache/demonstração.`);
+    if (!silencioso) alert(`API de Produtos indisponível (${err.message}). Exibindo catálogo de demonstração.`);
   } finally {
     setLoading(false);
     popularFiltrosProdutos();
@@ -725,7 +587,7 @@ function imprimirTabelaProdutos() {
   window.print();
 }
 
-// ==================== NOVO PEDIDO ====================
+// ==================== NOVO PEDIDO (novo_pedido.pyw) ====================
 function encontrarProdutoPorTermo(termo) {
   const limpo = (termo || "").trim().toUpperCase();
   if (!limpo) return null;
@@ -899,7 +761,6 @@ async function confirmarEnvioPedido() {
       total_congelado: resp.total_congelado ?? totalVal,
       criado_em: resp.criado_em || new Date().toLocaleString("pt-BR"),
     });
-    salvarCache(CACHE_KEYS.pedidos, state.pedidos);
     closeModal("resumoPedidoModal");
     state.pedidoLinhas = [];
     document.getElementById("pedObs").value = "";
@@ -913,13 +774,12 @@ async function confirmarEnvioPedido() {
   }
 }
 
-// ==================== ACOMPANHAR PEDIDOS ====================
+// ==================== ACOMPANHAR PEDIDOS (acompanhar_pedidos.pyw) ====================
 async function carregarPedidosApi(silencioso = false) {
   setLoading(true, "Buscando pedidos...");
   try {
     const data = await apiFetch("/api/v1/pedidos/");
     state.pedidos = Array.isArray(data) ? data : (data.results || []);
-    salvarCache(CACHE_KEYS.pedidos, state.pedidos);
   } catch (err) {
     if (!silencioso) alert(`Não foi possível carregar pedidos da API: ${err.message}`);
   } finally {
@@ -1045,7 +905,7 @@ async function confirmarEntregaPedido(pedidoId) {
   }
 }
 
-// ==================== VENDAS INFORMATIVO ====================
+// ==================== VENDAS INFORMATIVO (principal.pyw) ====================
 function initVendasFiltros() {
   const meses = ["Todos os meses", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
   const selMes = document.getElementById("vendasMes");
@@ -1085,8 +945,8 @@ async function carregarVendasApi(silencioso = false) {
   try {
     const data = await apiFetch(`/api/v1/vendas-diarias?${params.toString()}`);
     state.vendas = Array.isArray(data) ? data : (data.resultados || data.results || []);
-    salvarCache(CACHE_KEYS.vendas, state.vendas);
   } catch (err) {
+    state.vendas = [];
     if (!silencioso) alert(`API de vendas indisponível: ${err.message}`);
   }
   renderizarVendasTabela();
@@ -1153,7 +1013,7 @@ async function salvarVendaDiaria() {
   }
 }
 
-// ==================== INVENTÁRIO ====================
+// ==================== INVENTÁRIO (inventario.pyw) ====================
 function getPeriodoInvFormatado() {
   const val = document.getElementById("invPeriodo")?.value || "";
   if (!val) {
@@ -1178,10 +1038,9 @@ async function carregarInventarioApi(silencioso = false) {
       preco_acerto: Number(i.preco_acerto ?? i.preco ?? 0) || 0,
     }));
     state.inventarioStatus = data.status || "Aberto";
-    salvarCache(CACHE_KEYS.inventario, { status: state.inventarioStatus, itens: state.inventario });
     if (statusEl) statusEl.textContent = state.inventario.length ? "Inventário sincronizado com a API." : "Nenhum item com entrega confirmada neste período.";
   } catch (err) {
-    if (statusEl) statusEl.textContent = "Exibindo inventário em cache.";
+    if (statusEl) statusEl.textContent = "API de estoques indisponível.";
     if (!silencioso) alert(`Falha ao buscar inventário na API: ${err.message}`);
   }
   renderizarInventario();
@@ -1243,7 +1102,6 @@ function atualizarContagemItem(codigo, valor) {
   const item = state.inventario.find((i) => i.codigo === codigo);
   if (!item) return;
   item.qtd_contada = Math.max(0, parseInt(valor, 10) || 0);
-  salvarCache(CACHE_KEYS.inventario, { status: state.inventarioStatus, itens: state.inventario });
   renderizarInventario();
   apiFetch("/api/v1/estoques/acerto/contagem/", {
     method: "POST",
@@ -1269,7 +1127,6 @@ function registrarBipInventario() {
 
 function zerarContagemInventario() {
   state.inventario.forEach((i) => { i.qtd_contada = 0; });
-  salvarCache(CACHE_KEYS.inventario, { status: state.inventarioStatus, itens: state.inventario });
   renderizarInventario();
   document.getElementById("invStatusMsg").textContent = "Contagem zerada para nova conferência.";
 }
@@ -1292,7 +1149,6 @@ async function fecharAcertoInventario() {
       body: JSON.stringify({ periodo, itens, total_acerto }),
     });
     state.inventarioStatus = "Fechado";
-    salvarCache(CACHE_KEYS.inventario, { status: state.inventarioStatus, itens: state.inventario });
     renderizarInventario();
     alert(`Inventário fechado (${periodo}). Total a acertar: ${formatarMoeda(total_acerto)}.`);
   } catch (err) {
@@ -1300,7 +1156,7 @@ async function fecharAcertoInventario() {
   }
 }
 
-// ==================== PERFIL ====================
+// ==================== PERFIL (perfil.pyw) ====================
 function atualizarTelaPerfil() {
   const p = state.parceiro;
   document.getElementById("perfEmail").textContent = p.email || state.username || "Não informado";
@@ -1376,4 +1232,6 @@ async function trocarSenhaPerfil() {
     status.style.color = "var(--success)";
   } catch (err) {
     status.textContent = err.message;
-    status
+    status.style.color = "var(--error)";
+  }
+}
