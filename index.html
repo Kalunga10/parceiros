@@ -6,7 +6,7 @@
   <title>Du'sono - Acesso ao Sistema de Pedidos</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body>
+<body data-perfil="fabrica">
   <div class="login-page">
     <div class="login-card">
       <div class="logo-shimmer-wrap">
@@ -14,17 +14,6 @@
       </div>
 
       <p class="login-subtitle">Faça login para acessar o sistema</p>
-
-      <div class="profile-box">
-        <label class="profile-radio">
-          <input type="radio" name="perfil" value="logista" checked />
-          Lojista
-        </label>
-        <label class="profile-radio">
-          <input type="radio" name="perfil" value="fabrica" />
-          Fábrica
-        </label>
-      </div>
 
       <div class="key-row">
         <span id="lblKeyStatus" class="status-label status-err">● Key pendente</span>
@@ -118,6 +107,15 @@
   </div>
 
   <script src="js/app.js"></script>
-  <script>document.addEventListener("DOMContentLoaded", initLoginPage);</script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const perfilFixo = document.body.dataset.perfil || "fabrica";
+      window.DUSONO_PERFIL_FIXO = perfilFixo;
+
+      if (typeof initLoginPage === "function") {
+        initLoginPage();
+      }
+    });
+  </script>
 </body>
 </html>
