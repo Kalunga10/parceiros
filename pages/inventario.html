@@ -1,0 +1,41 @@
+<section id="page-inventario" class="card page-section hidden">
+  <div class="kpi-grid">
+    <div class="kpi-card"><span class="kpi-label">PEDIDO (ENTREGUE)</span><span id="invKpiPedido" class="kpi-value">0</span></div>
+    <div class="kpi-card"><span class="kpi-label">CONTADO NA LOJA</span><span id="invKpiContado" class="kpi-value">0</span></div>
+    <div class="kpi-card"><span class="kpi-label">VENDIDO NO PERÍODO</span><span id="invKpiVendido" class="kpi-value">0</span></div>
+    <div class="kpi-card highlight"><span class="kpi-label">VALOR A ACERTAR</span><span id="invKpiValor" class="kpi-value">R$ 0,00</span></div>
+  </div>
+  <div class="filters-bar">
+    <label class="fw-bold" style="font-size:12px;">Período:</label><input type="month" id="invPeriodo" onchange="carregarInventarioApi(true)" />
+    <input type="text" id="invFiltro" class="search-input" placeholder="Filtrar tabela por código ou descrição..." oninput="renderizarInventario()" />
+    <button class="btn-secondary" onclick="carregarInventarioApi(false)">Atualizar da API</button>
+  </div>
+  <div class="quick-search-box">
+    <label class="fw-bold text-primary" style="font-size:12px;">Código de barras / SKU:</label>
+    <input type="text" id="invBarcode" class="search-pill" autocomplete="off" placeholder="Bipe ou digite o código do produto e pressione Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault(); registrarBipInventario();}" />
+    <button class="btn-secondary" onclick="registrarBipInventario()">Registrar leitura (+1)</button>
+    <button class="btn-secondary" onclick="zerarContagemInventario()">Zerar contagem</button>
+  </div>
+  <div class="price-mode-bar" id="invPriceModeBar">
+    <span class="price-mode-status" id="invPriceModeLabel">Base de preço: Preço do dia do pedido</span>
+    <span id="invPriceModeHint">Escolha qual base aplicar no fechamento do acerto.</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Código</th><th>Descrição</th><th class="text-center">Pedido</th><th class="text-center">Contado (Fim do mês)</th><th class="text-center">Vendido</th><th class="text-right">Preço Acerto</th><th class="text-right">Total a Acertar</th></tr>
+      </thead>
+      <tbody id="invTabelaBody"></tbody>
+    </table>
+  </div>
+  <div class="inv-footer-actions">
+    <div class="btn-group">
+      <button type="button" class="btn-primary" id="btnInvPrecoPedido" onclick="selecionarBasePrecoInventario('pedido')">Preço do dia do pedido</button>
+      <button type="button" class="btn-outline" id="btnInvPrecoAtualizado" onclick="selecionarBasePrecoInventario('atualizado')">Preço atualizado (fechamento)</button>
+    </div>
+    <div class="btn-group" style="justify-content:flex-end;">
+      <span id="invStatusMsg" class="text-muted fw-bold" style="font-size:12px;">Aguardando sincronização com a API...</span>
+      <button id="btnFecharAcerto" class="btn-primary" onclick="fecharAcertoInventarioComBase()">Fechar Acerto com a Indústria</button>
+    </div>
+  </div>
+</section>

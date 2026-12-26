@@ -1,0 +1,39 @@
+<section id="page-vendas" class="card page-section hidden">
+  <div class="page-header">
+    <div><h2 class="page-title">Vendas — Informativo</h2><p class="page-subtitle">Resumo operacional da loja, lançamento diário e histórico direto da API.</p></div>
+    <button class="btn-neutral" onclick="carregarParceiroApi(); carregarVendasApi(false);">Atualizar</button>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><span class="kpi-label">LIMITE DE CRÉDITO</span><span id="vendasKpiLimite" class="kpi-value">R$ 0,00</span></div>
+    <div class="kpi-card"><span class="kpi-label">CRÉDITO COMPROMETIDO</span><span id="vendasKpiUsado" class="kpi-value">R$ 0,00</span></div>
+    <div class="kpi-card"><span class="kpi-label">DISPONÍVEL PARA VENDA</span><span id="vendasKpiDisp" class="kpi-value">R$ 0,00</span></div>
+    <div class="kpi-card"><span class="kpi-label">OCUPAÇÃO DO LIMITE</span><span id="vendasKpiPct" class="kpi-value">0%</span></div>
+  </div>
+  <div class="btn-group">
+    <button class="btn-primary" onclick="abrirModalInformarVenda()">Informar vendas diárias</button>
+    <button class="btn-secondary" onclick="carregarVendasApi(false)">Consultar histórico de vendas</button>
+    <button class="btn-neutral" onclick="irPara('novo-pedido')">Criar pedido</button>
+    <button class="btn-neutral" onclick="irPara('acompanhar-pedidos')">Meus pedidos</button>
+  </div>
+  <div class="profile-card profile-card--soft">
+    <div class="filters-bar" style="justify-content:space-between;">
+      <strong class="text-primary" style="font-size:15px;">Histórico de vendas diárias</strong>
+      <div class="btn-group">
+        <label style="font-size:12px;">Mês:</label><select id="vendasMes" onchange="carregarVendasApi(true)"></select>
+        <label style="font-size:12px;">Ano:</label><select id="vendasAno" onchange="carregarVendasApi(true)"></select>
+        <span id="vendasTotalPeriodo" class="text-primary fw-bold" style="font-size:12px;">Total no filtro: R$ 0,00</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data</th><th class="text-center">Qtd. vendas</th><th class="text-right">Valor total</th><th>Observação</th></tr></thead>
+        <tbody id="vendasTabelaBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="profile-card profile-card--info">
+    <strong class="text-primary" style="font-size:14px;">Orientações e dados da conta</strong>
+    <div id="vendasInfoLoja">Loja: —</div><div id="vendasInfoCnpj">CNPJ: —</div>
+    <p class="text-muted">- O crédito disponível considera o limite ativo do parceiro menos os pedidos em aberto/faturados.<br />- Consulta e grava exclusivamente na API. Permite apenas um lançamento diário por loja/data.</p>
+  </div>
+</section>

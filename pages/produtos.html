@@ -1,0 +1,31 @@
+<section id="page-produtos" class="card page-section hidden">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Produtos</h2>
+      <p class="page-subtitle">Catálogo visual (5×4 = até 20 produtos por página). Clique no card para ver detalhes.</p>
+    </div>
+    <div class="btn-group">
+      <button class="btn-outline" onclick="imprimirTabelaProdutos()">Impressão (PDF)</button>
+      <button class="btn-neutral" onclick="carregarProdutosApi(false)">Atualizar</button>
+      <button class="btn-neutral" onclick="limparFiltrosProdutos()">Limpar</button>
+    </div>
+  </div>
+  <div class="filters-bar">
+    <input type="text" id="prodBusca" class="search-input" list="datalistProdutos" placeholder="Buscar por código/SKU, nome, tipo ou categoria..." oninput="aplicarFiltrosProdutos()" />
+    <select id="prodFiltroTipo" onchange="aplicarFiltrosProdutos()"><option value="">Todos os tipos</option></select>
+    <select id="prodFiltroCat" onchange="aplicarFiltrosProdutos()"><option value="">Todas</option></select>
+    <select id="prodFiltroOrdem" onchange="aplicarFiltrosProdutos()">
+      <option value="relevancia">Relevância</option>
+      <option value="menor">Menor preço</option>
+      <option value="maior">Maior preço</option>
+      <option value="az">Nome (A–Z)</option>
+    </select>
+    <span id="prodResultados" class="text-muted" style="font-size:12px;">0 produto(s)</span>
+  </div>
+  <div id="produtosGrid" class="produtos-grid"></div>
+  <div class="pagination-bar">
+    <button id="prodBtnAnt" class="btn-neutral" onclick="mudarPaginaProdutos(-1)">← Anterior</button>
+    <span id="prodPagLabel" class="text-primary fw-bold" style="font-size:12px;">Página 1 de 1</span>
+    <button id="prodBtnProx" class="btn-neutral" onclick="mudarPaginaProdutos(1)">Próxima →</button>
+  </div>
+</section>

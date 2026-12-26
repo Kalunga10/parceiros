@@ -1,0 +1,27 @@
+<section id="page-acompanhar-pedidos" class="card page-section hidden">
+  <div class="kpi-grid">
+    <div class="kpi-card"><span class="kpi-label">PEDIDOS</span><span id="kpiPedTotal" class="kpi-value">0</span></div>
+    <div class="kpi-card"><span class="kpi-label">EM ANÁLISE</span><span id="kpiPedAnalise" class="kpi-value">0</span></div>
+    <div class="kpi-card"><span class="kpi-label">UNIDADES</span><span id="kpiPedUnidades" class="kpi-value">0</span></div>
+    <div class="kpi-card highlight"><span class="kpi-label">TOTAL CONGELADO</span><span id="kpiPedValor" class="kpi-value">R$ 0,00</span></div>
+  </div>
+  <div class="filters-bar">
+    <input type="text" id="acompBusca" class="search-input" placeholder="Buscar por número, NF-e, código de item ou observação..." oninput="aplicarFiltrosPedidos()" />
+    <select id="acompStatus" onchange="aplicarFiltrosPedidos()">
+      <option value="Todos">Todos</option><option value="Criado">Criado</option><option value="Em análise">Em análise</option>
+      <option value="Aprovado">Aprovado</option><option value="Em produção">Em produção</option><option value="Faturado">Faturado</option>
+      <option value="Em rota">Em rota</option><option value="Entregue">Entregue</option><option value="Enviado">Enviado</option><option value="Cancelado">Cancelado</option>
+    </select>
+    <button class="btn-secondary" onclick="carregarPedidosApi(false)">Atualizar</button>
+    <button class="btn-secondary" onclick="limparFiltrosPedidos()">Limpar filtros</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Número</th><th>Data/Hora</th><th class="text-center">Itens</th><th class="text-center">Unidades</th><th class="text-right">Total Congelado</th><th class="text-center">Status</th><th class="text-center">Ações</th></tr>
+      </thead>
+      <tbody id="acompTabelaBody"></tbody>
+    </table>
+  </div>
+  <div id="acompContador" class="text-muted fw-bold" style="font-size:12px;">Exibindo 0 pedido(s)</div>
+</section>

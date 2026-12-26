@@ -1,0 +1,34 @@
+<section id="page-perfil" class="page-section page-perfil-section hidden">
+  <div class="profile-card">
+    <h3>Dados da Conta do Parceiro</h3>
+    <p class="desc">Informações carregadas da sessão autenticada e da API.</p>
+    <div class="info-grid">
+      <div><span>E-mail / Login:</span><strong id="perfEmail">—</strong></div>
+      <div><span>Loja:</span><strong id="perfLoja">—</strong></div>
+      <div><span>CNPJ:</span><strong id="perfCnpj">—</strong></div>
+      <div><span>Responsável:</span><strong id="perfResp">—</strong></div>
+    </div>
+  </div>
+  <div class="profile-card">
+    <h3>Chave de Acesso (API Key)</h3>
+    <p class="desc">Atualiza ou rotaciona a chave usada no cabeçalho X-API-KEY deste terminal.</p>
+    <div class="input-row">
+      <input type="password" id="perfApiKey" class="search-pill" placeholder="Cole a nova API Key..." />
+      <button type="button" class="btn-eye" onclick="toggleSenhaInput('perfApiKey', this)">👁</button>
+      <button type="button" class="btn-primary" onclick="salvarApiKeyPerfil()">Salvar API Key</button>
+      <button type="button" class="btn-secondary" onclick="rotacionarApiKeyPerfil()">Rotacionar API Key</button>
+    </div>
+    <div id="perfStatusKey" style="font-size:12px; font-weight:600;"></div>
+  </div>
+  <div class="profile-card">
+    <h3>Alterar Senha</h3>
+    <p class="desc">Informe sua senha atual e defina uma nova senha (mínimo de 6 caracteres).</p>
+    <div class="senha-form-grid">
+      <div class="input-row"><label class="senha-label" for="perfSenhaAtual">Senha atual</label><input type="password" id="perfSenhaAtual" class="search-pill" placeholder="Senha atual" /><button type="button" class="btn-eye" onclick="toggleSenhaInput('perfSenhaAtual', this)">👁</button></div>
+      <div class="input-row"><label class="senha-label" for="perfSenhaNova">Nova senha</label><input type="password" id="perfSenhaNova" class="search-pill" placeholder="Nova senha" /><button type="button" class="btn-eye" onclick="toggleSenhaInput('perfSenhaNova', this)">👁</button></div>
+      <div class="input-row"><label class="senha-label" for="perfSenhaConf">Confirmar</label><input type="password" id="perfSenhaConf" class="search-pill" placeholder="Confirmar nova senha" /><button type="button" class="btn-eye" onclick="toggleSenhaInput('perfSenhaConf', this)">👁</button></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end;"><button type="button" class="btn-primary" onclick="trocarSenhaPerfil()">Trocar Senha</button></div>
+    <div id="perfStatusSenha" style="font-size:12px; font-weight:600;"></div>
+  </div>
+</section>

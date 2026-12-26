@@ -3,10 +3,47 @@
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 const ITENS_POR_PAGINA = 20;
 
+function lerTokenLimpo() {
+  try {
+    const raw = (localStorage.getItem("dusono_token") || "").trim();
+    if (!raw || raw === "null" || raw === "undefined") return "";
+    return raw;
+  } catch {
+    return "";
+  }
+}
+
+function isPaginaLogin() {
+  const atual = (window.location.pathname.split("/").pop() || "").toLowerCase();
+  return atual === "" || atual === "index.html";
+}
+
+function estaLogado() {
+  return Boolean(lerTokenLimpo());
+}
+
+function limparSessaoAutenticacao() {
+  try {
+    localStorage.removeItem("dusono_token");
+    localStorage.removeItem("dusono_parceiro");
+  } catch {}
+  if (typeof state !== "undefined") {
+    state.token = "";
+  }
+}
+
+function exigirLoginOuRedirecionar() {
+  if (isPaginaLogin()) return true;
+  if (estaLogado()) return true;
+  limparSessaoAutenticacao();
+  window.location.replace("index.html");
+  return false;
+}
+
 const state = {
   apiUrl: localStorage.getItem("dusono_api_url") || DEFAULT_API_BASE_URL,
   apiKey: localStorage.getItem("dusono_api_key") || "",
-  token: localStorage.getItem("dusono_token") || "",
+  token: lerTokenLimpo(),
   username: localStorage.getItem("dusono_username") || "Parceiro",
   parceiro: {
     id: null,
@@ -33,6 +70,9 @@ const state = {
   inventarioStatus: "Aberto",
   vendas: [],
 };
+
+// Bloqueia o acesso direto ao principal_2.html sem sessão ativa
+exigirLoginOuRedirecionar();
 
 // ==================== UTILITÁRIOS ====================
 function formatarMoeda(valor) {
@@ -83,7 +123,8 @@ function apiHeaders(includeJson = true) {
   const h = {};
   if (includeJson) h["Content-Type"] = "application/json";
   if (state.apiKey) h["X-API-KEY"] = state.apiKey;
-  if (state.token) h["Authorization"] = `Bearer ${state.token}`;
+  const token = lerTokenLimpo() || state.token;
+  if (token) h["Authorization"] = `Bearer ${token}`;
   return h;
 }
 
@@ -98,6 +139,10 @@ async function apiFetch(path, options = {}) {
   const text = await resp.text();
   try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
   if (!resp.ok) {
+    if ((resp.status === 401 || resp.status === 403) && !path.includes("/login")) {
+      limparSessaoAutenticacao();
+      exigirLoginOuRedirecionar();
+    }
     const msg = (data && (data.message || data.detail)) || text || `HTTP ${resp.status}`;
     throw new Error(msg);
   }
@@ -244,14 +289,14 @@ function initLoginPage() {
           method: "POST",
           body: JSON.stringify({ usuario, senha, api_key: state.apiKey, perfil }),
         });
-        state.token = data.token || "";
+        state.token = (data.token || "").trim();
         state.username = usuario;
         localStorage.setItem("dusono_token", state.token);
         localStorage.setItem("dusono_username", usuario);
         if (data.parceiro) {
           localStorage.setItem("dusono_parceiro", JSON.stringify(data.parceiro));
         }
-        window.location.href = "principal.html";
+        window.location.href = "principal_2.html";
       } catch (err) {
         feedback.textContent = `Erro: ${err.message}`;
       } finally {
@@ -286,6 +331,8 @@ function atualizarStatusKeyLogin() {
 
 // ==================== PAINEL PRINCIPAL (SPA) ====================
 function initMainApp() {
+  if (!exigirLoginOuRedirecionar()) return;
+
   const savedParceiro = localStorage.getItem("dusono_parceiro");
   if (savedParceiro) {
     try { state.parceiro = { ...state.parceiro, ...JSON.parse(savedParceiro) }; } catch {}
@@ -382,6 +429,8 @@ function atualizarRodape() {
 }
 
 function navegar(pagina) {
+  if (!exigirLoginOuRedirecionar()) return;
+
   document.querySelectorAll(".page-section").forEach((sec) => sec.classList.add("hidden"));
   const target = document.getElementById(`page-${pagina}`);
   if (target) target.classList.remove("hidden");
@@ -398,6 +447,8 @@ function navegar(pagina) {
 }
 
 async function sincronizarTudo() {
+  if (!exigirLoginOuRedirecionar()) return;
+
   setLoading(true, "Sincronizando...");
   try {
     await Promise.allSettled([
@@ -415,13 +466,13 @@ async function sincronizarTudo() {
 
 function confirmarSaida() {
   if (confirm("Deseja realmente fechar e deslogar do sistema?")) {
-    localStorage.removeItem("dusono_token");
+    limparSessaoAutenticacao();
     window.location.href = "index.html";
   }
 }
 
 async function carregarParceiroApi() {
-  if (!state.apiKey) return;
+  if (!state.apiKey || !estaLogado()) return;
   try {
     const q = state.parceiro.id ? `?parceiro_id=${encodeURIComponent(state.parceiro.id)}` : "";
     const payload = await apiFetch(`/api/v1/parceiro${q}`);

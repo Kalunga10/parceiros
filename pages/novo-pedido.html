@@ -1,0 +1,36 @@
+<section id="page-novo-pedido" class="card page-section hidden">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Criar Pedido</h2>
+      <p class="page-subtitle">Pesquise colchões pelo código ou modelo e monte seu pedido com preços congelados.</p>
+    </div>
+  </div>
+  <div class="quick-search-box">
+    <input type="text" id="pedBuscaRapida" class="search-pill" list="datalistProdutos" placeholder="Pesquisar colchão, código ou modelo..." onkeydown="if(event.key==='Enter'){event.preventDefault(); inserirBuscaNoCarrinho();}" />
+    <input type="number" id="pedBuscaQtd" min="1" max="9999" value="1" class="qtd-input" />
+    <button class="btn-secondary" onclick="carregarProdutosApi(false)">Atualizar</button>
+    <button class="btn-secondary" onclick="inserirBuscaNoCarrinho()">Inserir</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="text-center" style="width:45px;">#</th>
+          <th style="width:220px;">Código</th>
+          <th>Descrição</th>
+          <th class="text-right" style="width:130px;">Preço congelado</th>
+          <th class="text-center" style="width:90px;">Qtd</th>
+          <th class="text-right" style="width:135px;">Subtotal</th>
+          <th class="text-center" style="width:55px;"><button class="btn-secondary btn-add-linha" onclick="adicionarLinhaPedido(true)" title="Adicionar nova linha">+</button></th>
+        </tr>
+      </thead>
+      <tbody id="pedidoLinhasBody"></tbody>
+    </table>
+  </div>
+  <textarea id="pedObs" rows="2" placeholder="Observações de entrega, cor, prazo..."></textarea>
+  <div class="pedido-footer">
+    <div id="pedResumoTexto" class="pedido-resumo-pill">Resumo: 0 item(ns) • 0 un.</div>
+    <div class="total-card"><span>TOTAL DO PEDIDO</span><strong id="pedTotalValor">R$ 0,00</strong></div>
+    <button class="btn-primary btn-enviar-pedido" onclick="abrirResumoPedido()">Revisar e Enviar Pedido</button>
+  </div>
+</section>
