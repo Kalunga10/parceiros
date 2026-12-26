@@ -37,6 +37,39 @@
       -webkit-text-size-adjust: 100%;
     }
 
+    /* Tela de boas-vindas rápida ao abrir (some automaticamente) */
+    .app-splash {
+      position: fixed;
+      inset: 0;
+      background: var(--ds-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 999;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .app-splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .app-splash-logo {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ds-navy);
+      letter-spacing: -0.02em;
+    }
+
+    .app-splash-text {
+      font-size: 13px;
+      color: var(--ds-muted);
+      font-weight: 600;
+    }
+
     .app-menubar {
       display: flex;
       align-items: center;
@@ -248,12 +281,25 @@
 
     .home-banner-content { display: none; }
 
+    /* Abertura suave das seções */
     .page-section {
       padding: 22px;
       display: flex;
       flex-direction: column;
       gap: 16px;
       min-width: 0;
+      animation: fadeInPage 0.25s ease-out;
+    }
+
+    @keyframes fadeInPage {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .page-home-section {
@@ -791,6 +837,12 @@
   </style>
 </head>
 <body>
+  <!-- TELA DE BOAS-VINDAS RÁPIDA -->
+  <div id="appSplash" class="app-splash">
+    <div class="app-splash-logo">Du'sono</div>
+    <div class="app-splash-text">Preparando seu painel...</div>
+  </div>
+
   <!-- BARRA DE MENU SUPERIOR (DESKTOP) -->
   <nav class="app-menubar" aria-label="Menu principal">
     <button class="menu-btn active" data-nav="home" onclick="irPara('home')">Home</button>
@@ -1358,6 +1410,14 @@
       initMainApp();
       atualizarRodape();
       atualizarEstadoNav("home");
+
+      // Fecha o splash de forma suave assim que o cache é hidratado
+      const splash = document.getElementById("appSplash");
+      if (splash) {
+        requestAnimationFrame(() => {
+          setTimeout(() => splash.classList.add("hide"), 220);
+        });
+      }
 
       ["perfResp", "parceiroBox"].forEach((id) => {
         const el = document.getElementById(id);
