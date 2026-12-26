@@ -1169,7 +1169,7 @@
 
       <div class="quick-search-box">
         <label class="fw-bold text-primary" style="font-size:12px;">Código de barras / SKU:</label>
-        <input type="text" id="invBarcode" class="search-pill"
+        <input type="text" id="invBarcode" class="search-pill" autocomplete="off"
           placeholder="Bipe ou digite o código do produto e pressione Enter..."
           onkeydown="if(event.key==='Enter'){event.preventDefault(); registrarBipInventario();}" />
         <button class="btn-secondary" onclick="registrarBipInventario()">Registrar leitura (+1)</button>
@@ -1572,14 +1572,31 @@
       if (statusEl) statusEl.textContent = "Consultando preços atualizados no catálogo...";
 
       try {
-        const resp = await fetch(_invApiUrl("/api/v1/produtos"), {
-          headers: _invGetHeaders(),
-        });
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
+        const endpoints = ["/api/v1/produtos/", "/api/v1/produtos"];
+        let resp = null;
+        let ultimoErro = "";
+
+        for (const ep of endpoints) {
+          const r = await fetch(_invApiUrl(ep), {
+            headers: _invGetHeaders(),
+          });
+          if (r.ok) {
+            resp = r;
+            break;
+          }
+          ultimoErro = `HTTP ${r.status} (${ep})`;
+          if (r.status !== 404) break;
         }
+
+        if (!resp) {
+          throw new Error(ultimoErro || "HTTP 404");
+        }
+
         const json = await resp.json();
-        const lista = Array.isArray(json) ? json : (Array.isArray(json.results) ? json.results : (Array.isArray(json.produtos) ? json.produtos : []));
+        const lista = Array.isArray(json)
+          ? json
+          : (Array.isArray(json.results) ? json.results : (Array.isArray(json.produtos) ? json.produtos : []));
+
         const mapa = new Map();
         for (const p of lista) {
           if (!p || typeof p !== "object") continue;
@@ -1590,6 +1607,7 @@
             mapa.set(cod, preco);
           }
         }
+
         invCatalogoPrecos = mapa;
         invBasePrecoSelecionada = "atualizado";
         aplicarBasePrecoNaTabelaInventario();
