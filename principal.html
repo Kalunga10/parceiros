@@ -1127,6 +1127,7 @@
         <label class="fw-bold" style="font-size:12px;">Período:</label>
         <input type="month" id="invPeriodo" onchange="carregarInventarioApi(true)" />
         <input type="text" id="invFiltro" class="search-input" placeholder="Filtrar tabela por código ou descrição..." oninput="renderizarInventario()" />
+        <button class="btn-outline" id="btnPrecosDoDia" onclick="aplicarPrecosDoDiaInventario()">Preços do dia</button>
         <button class="btn-secondary" onclick="carregarInventarioApi(false)">Atualizar da API</button>
       </div>
 
@@ -1406,12 +1407,90 @@
       if (elDate) elDate.textContent = dataFmt;
     }
 
+    async function aplicarPrecosDoDiaInventario() {
+      const btn = document.getElementById("btnPrecosDoDia");
+      const statusEl = document.getElementById("invStatusMsg");
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = "Buscando preços atualizados do dia...";
+
+      try {
+        if (typeof carregarProdutosApi === "function") {
+          await carregarProdutosApi(false);
+        }
+
+        let listaProdutos = window.produtosCache || window.produtos || [];
+        if (!Array.isArray(listaProdutos) || listaProdutos.length === 0) {
+          const headers = (window.Dusono && typeof Dusono.getHeaders === "function") ? Dusono.getHeaders() : {};
+          const url = (window.Dusono && typeof Dusono.apiUrl === "function")
+            ? Dusono.apiUrl("/api/v1/produtos")
+            : "/api/v1/produtos";
+          const resp = await fetch(url, { headers });
+          if (resp.ok) {
+            const data = await resp.json();
+            listaProdutos = Array.isArray(data) ? data : (data.results || data.items || []);
+          }
+        }
+
+        const mapaPrecos = {};
+        for (const p of listaProdutos) {
+          const cod = String(p.codigo || p.sku || p.referencia || "").trim().toUpperCase();
+          const preco = Number(p.preco ?? p.preco_venda ?? p.preco_unitario ?? p.valor ?? p.valor_unitario ?? NaN);
+          if (cod && !Number.isNaN(preco)) {
+            mapaPrecos[cod] = preco;
+          }
+        }
+
+        const fmtBRL = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        let totalGeral = 0;
+        let atualizados = 0;
+        const linhas = document.querySelectorAll("#invTabelaBody tr");
+
+        linhas.forEach((tr) => {
+          const tds = tr.querySelectorAll("td");
+          if (tds.length < 7) return;
+
+          const cod = (tds[0].textContent || "").trim().toUpperCase();
+          const vendido = Number((tds[4].textContent || "0").replace(/\D/g, "")) || 0;
+
+          if (Object.prototype.hasOwnProperty.call(mapaPrecos, cod)) {
+            const novoPreco = mapaPrecos[cod];
+            const novoTotal = vendido * novoPreco;
+            tds[5].textContent = fmtBRL(novoPreco);
+            tds[6].textContent = fmtBRL(novoTotal);
+            totalGeral += novoTotal;
+            atualizados++;
+          } else {
+            const valAtual = Number(
+              (tds[6].textContent || "0")
+                .replace(/[^\d,.-]/g, "")
+                .replace(/\./g, "")
+                .replace(",", ".")
+            ) || 0;
+            totalGeral += valAtual;
+          }
+        });
+
+        const kpiValor = document.getElementById("invKpiValor");
+        if (kpiValor) kpiValor.textContent = fmtBRL(totalGeral);
+
+        if (statusEl) {
+          statusEl.textContent = atualizados > 0
+            ? `Preços do dia aplicados em ${atualizados} item(ns).`
+            : "Nenhum preço correspondente encontrado na tabela de produtos.";
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Erro ao buscar preços do dia: ${err.message}`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       initMainApp();
       atualizarRodape();
       atualizarEstadoNav("home");
 
-      // Fecha o splash de forma suave assim que o cache é hidratado
       const splash = document.getElementById("appSplash");
       if (splash) {
         requestAnimationFrame(() => {
