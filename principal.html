@@ -1432,15 +1432,31 @@
           headers,
           body: JSON.stringify(periodo ? { periodo } : {}),
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+
+        const rawText = await resp.text();
+        let data = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText);
+          } catch (_) {
+            throw new Error(`HTTP ${resp.status} em ${url}: resposta não é JSON.`);
+          }
+        }
+
+        if (!resp.ok) {
+          throw new Error(data.detail || `HTTP ${resp.status} em ${url}`);
+        }
 
         if (typeof carregarInventarioApi === "function") {
           await carregarInventarioApi(false);
         }
 
         if (statusEl) {
-          statusEl.textContent = `Preços atualizados no acerto (${data.atualizados} item(ns)). Total: R$ ${data.total_acerto}`;
+          const totalFmt = Number(data.total_acerto ?? 0).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL",
+          });
+          statusEl.textContent = `Preços atualizados no acerto (${data.atualizados ?? 0} item(ns)). Total: ${totalFmt}`;
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = `Erro: ${err.message}`;
