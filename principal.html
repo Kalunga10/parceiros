@@ -906,7 +906,7 @@
         <div id="pedResumoTexto" class="pedido-resumo-pill">Resumo: 0 item(ns) • 0 un.</div>
         <div class="total-card">
           <span>TOTAL DO PEDIDO</span>
-          <strong id="pedTotalValor">R\$ 0,00</strong>
+          <strong id="pedTotalValor">R$ 0,00</strong>
         </div>
         <button class="btn-primary btn-enviar-pedido" onclick="abrirResumoPedido()">Revisar e Enviar Pedido</button>
       </div>
@@ -918,7 +918,7 @@
         <div class="kpi-card"><span class="kpi-label">PEDIDOS</span><span id="kpiPedTotal" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">EM ANÁLISE</span><span id="kpiPedAnalise" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">UNIDADES</span><span id="kpiPedUnidades" class="kpi-value">0</span></div>
-        <div class="kpi-card highlight"><span class="kpi-label">TOTAL CONGELADO</span><span id="kpiPedValor" class="kpi-value">R\$ 0,00</span></div>
+        <div class="kpi-card highlight"><span class="kpi-label">TOTAL CONGELADO</span><span id="kpiPedValor" class="kpi-value">R$ 0,00</span></div>
       </div>
 
       <div class="filters-bar">
@@ -971,9 +971,9 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card"><span class="kpi-label">LIMITE DE CRÉDITO</span><span id="vendasKpiLimite" class="kpi-value">R\$ 0,00</span></div>
-        <div class="kpi-card"><span class="kpi-label">CRÉDITO COMPROMETIDO</span><span id="vendasKpiUsado" class="kpi-value">R\$ 0,00</span></div>
-        <div class="kpi-card"><span class="kpi-label">DISPONÍVEL PARA VENDA</span><span id="vendasKpiDisp" class="kpi-value">R\$ 0,00</span></div>
+        <div class="kpi-card"><span class="kpi-label">LIMITE DE CRÉDITO</span><span id="vendasKpiLimite" class="kpi-value">R$ 0,00</span></div>
+        <div class="kpi-card"><span class="kpi-label">CRÉDITO COMPROMETIDO</span><span id="vendasKpiUsado" class="kpi-value">R$ 0,00</span></div>
+        <div class="kpi-card"><span class="kpi-label">DISPONÍVEL PARA VENDA</span><span id="vendasKpiDisp" class="kpi-value">R$ 0,00</span></div>
         <div class="kpi-card"><span class="kpi-label">OCUPAÇÃO DO LIMITE</span><span id="vendasKpiPct" class="kpi-value">0%</span></div>
       </div>
 
@@ -992,7 +992,7 @@
             <select id="vendasMes" onchange="carregarVendasApi(true)"></select>
             <label style="font-size:12px;">Ano:</label>
             <select id="vendasAno" onchange="carregarVendasApi(true)"></select>
-            <span id="vendasTotalPeriodo" class="text-primary fw-bold" style="font-size:12px;">Total no filtro: R\$ 0,00</span>
+            <span id="vendasTotalPeriodo" class="text-primary fw-bold" style="font-size:12px;">Total no filtro: R$ 0,00</span>
           </div>
         </div>
         <div class="table-wrap">
@@ -1022,7 +1022,7 @@
         <div class="kpi-card"><span class="kpi-label">PEDIDO (ENTREGUE)</span><span id="invKpiPedido" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">CONTADO NA LOJA</span><span id="invKpiContado" class="kpi-value">0</span></div>
         <div class="kpi-card"><span class="kpi-label">VENDIDO NO PERÍODO</span><span id="invKpiVendido" class="kpi-value">0</span></div>
-        <div class="kpi-card highlight"><span class="kpi-label">VALOR A ACERTAR</span><span id="invKpiValor" class="kpi-value">R\$ 0,00</span></div>
+        <div class="kpi-card highlight"><span class="kpi-label">VALOR A ACERTAR</span><span id="invKpiValor" class="kpi-value">R$ 0,00</span></div>
       </div>
 
       <div class="filters-bar">
@@ -1183,7 +1183,7 @@
           <input type="date" id="vendaData" />
         </div>
         <div class="field-group">
-          <label class="field-label" for="vendaValor">Valor total (R\$)</label>
+          <label class="field-label" for="vendaValor">Valor total (R$)</label>
           <input type="number" id="vendaValor" step="0.01" min="0" value="0.00" />
         </div>
         <div class="field-group">
@@ -1231,3 +1231,75 @@
       const achado = candidatas.find((v) => typeof v === "string" && v.trim().length > 0);
       return achado ? achado.trim() : "Parceiro";
     }
+
+    function atualizarRodape() {
+      const agora = new Date();
+      const saudacao = (window.Dusono && typeof Dusono.saudacaoPorHora === "function")
+        ? Dusono.saudacaoPorHora(agora.getHours())
+        : (agora.getHours() < 12 ? "Bom dia" : agora.getHours() < 18 ? "Boa tarde" : "Boa noite");
+      const dataFmt = (window.Dusono && typeof Dusono.formatarDataExtenso === "function")
+        ? Dusono.formatarDataExtenso(agora)
+        : agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      const elGreeting = document.getElementById("footerGreeting");
+      const elDate = document.getElementById("footerDate");
+      if (elGreeting) elGreeting.textContent = `${saudacao}, ${obterResponsavel()}.`;
+      if (elDate) elDate.textContent = dataFmt;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initMainApp();
+      atualizarRodape();
+
+      const menubar = document.getElementById("appMenubar");
+      const btnMenuMobile = document.getElementById("btnMenuMobile");
+
+      if (btnMenuMobile && menubar) {
+        btnMenuMobile.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const aberto = menubar.classList.toggle("menu-open");
+          btnMenuMobile.setAttribute("aria-expanded", String(aberto));
+          btnMenuMobile.textContent = aberto ? "✕ Fechar" : "☰ Menu";
+        });
+      }
+
+      document.querySelectorAll(".menu-item > .menu-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const item = btn.parentElement;
+          const jaAberto = item.classList.contains("open");
+          document.querySelectorAll(".menu-item.open").forEach((el) => el.classList.remove("open"));
+          if (!jaAberto) item.classList.add("open");
+        });
+      });
+
+      document.querySelectorAll(".menu-dropdown button, .app-menubar > .menu-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (menubar) menubar.classList.remove("menu-open");
+          if (btnMenuMobile) {
+            btnMenuMobile.setAttribute("aria-expanded", "false");
+            btnMenuMobile.textContent = "☰ Menu";
+          }
+          document.querySelectorAll(".menu-item.open").forEach((el) => el.classList.remove("open"));
+        });
+      });
+
+      document.addEventListener("click", () => {
+        document.querySelectorAll(".menu-item.open").forEach((el) => el.classList.remove("open"));
+      });
+
+      ["perfResp", "parceiroBox"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          new MutationObserver(atualizarRodape).observe(el, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        }
+      });
+
+      setInterval(atualizarRodape, 30000);
+    });
+  </script>
+</body>
+</html>
