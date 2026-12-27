@@ -788,19 +788,21 @@ function renderizarLinhasPedido() {
   if (!tbody) return;
   tbody.innerHTML = state.pedidoLinhas.map((l, idx) => {
     const subtotal = l.preco * l.quantidade;
+    const codEsc = escaparHtml(l.codigo || "");
     return `
       <tr>
         <td class="text-center fw-bold text-muted">#${idx + 1}</td>
         <td>
-          <input type="text" class="ped-row-codigo" list="datalistProdutos" value="${l.codigo}"
+          <input type="text" class="ped-row-codigo" list="datalistProdutos" value="${codEsc}"
             placeholder="Código ou modelo..." style="width:100%;"
-            onchange="atualizarLinhaPedido(${idx}, 'codigo', this.value)" />
+            onchange="atualizarLinhaPedido(${idx}, 'codigo', this.value, this)"
+            onblur="if (this.value.trim() && this.value.trim().toUpperCase() !== '${codEsc}') atualizarLinhaPedido(${idx}, 'codigo', this.value, this)" />
         </td>
-        <td class="${l.preco > 0 ? "text-primary fw-bold" : "text-muted"}">${l.descricao}</td>
+        <td class="${l.preco > 0 ? "text-primary fw-bold" : "text-muted"}">${escaparHtml(l.descricao)}</td>
         <td><input type="text" class="frozen-input" value="${formatarMoeda(l.preco)}" readonly style="width:120px;" /></td>
         <td>
           <input type="number" min="1" max="9999" value="${l.quantidade}" style="width:76px; text-align:center;"
-            onchange="atualizarLinhaPedido(${idx}, 'quantidade', this.value)" />
+            onchange="atualizarLinhaPedido(${idx}, 'quantidade', this.value, this)" />
         </td>
         <td><input type="text" class="subtotal-input" value="${formatarMoeda(subtotal)}" readonly style="width:125px;" /></td>
         <td class="text-center"><button class="btn-danger-soft" onclick="removerLinhaPedido(${idx})" title="Remover">✕</button></td>
