@@ -586,8 +586,20 @@ function popularDatalistProdutos() {
   dl.innerHTML = state.produtos.map((p) => `<option value="${p.codigo} - ${p.nome}">`).join("");
 }
 
+function extrairCodigoBuscaProduto(valor) {
+  const limpo = String(valor || "").trim().toLowerCase();
+  if (!limpo) return "";
+  if (limpo.includes(" - ")) {
+    return limpo.split(" - ")[0].trim();
+  }
+  return limpo;
+}
+
 function aplicarFiltrosProdutos() {
-  const busca = (document.getElementById("prodBusca")?.value || "").trim().toLowerCase();
+  const buscaBruta = (document.getElementById("prodBusca")?.value || "").trim().toLowerCase();
+  const codigoAlvo = extrairCodigoBuscaProduto(buscaBruta);
+  const veioDoDatalist = buscaBruta.includes(" - ");
+
   const tipo = document.getElementById("prodFiltroTipo")?.value || "";
   const cat = document.getElementById("prodFiltroCat")?.value || "";
   const ordem = document.getElementById("prodFiltroOrdem")?.value || "relevancia";
@@ -595,9 +607,14 @@ function aplicarFiltrosProdutos() {
   let lista = state.produtos.filter((p) => {
     if (tipo && p.tipo !== tipo) return false;
     if (cat && p.categoria !== cat) return false;
-    if (busca) {
-      const alvo = `${p.codigo} ${p.nome} ${p.tipo} ${p.categoria}`.toLowerCase();
-      if (!busca.split(/\s+/).every((tok) => alvo.includes(tok))) return false;
+    if (buscaBruta) {
+      const codProd = String(p.codigo || "").toLowerCase();
+      if (veioDoDatalist) {
+        if (codProd !== codigoAlvo && !codProd.includes(codigoAlvo)) return false;
+      } else {
+        const alvo = `${p.codigo} ${p.nome} ${p.tipo} ${p.categoria}`.toLowerCase();
+        if (!buscaBruta.split(/\s+/).every((tok) => alvo.includes(tok))) return false;
+      }
     }
     return true;
   });
