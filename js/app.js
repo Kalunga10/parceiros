@@ -1097,6 +1097,20 @@ async function carregarInventarioApi(silencioso = false) {
   renderizarInventario();
 }
 
+function atualizarCorCardAcerto(valorTotal, fechado) {
+  const kpiValorEl = document.getElementById("invKpiValor");
+  const card = kpiValorEl ? kpiValorEl.closest(".kpi-card") : null;
+  if (!card) return;
+  card.classList.remove("acerto-pendente", "acerto-zerado", "acerto-fechado");
+  if (fechado) {
+    card.classList.add("acerto-fechado");
+  } else if (valorTotal > 0) {
+    card.classList.add("acerto-pendente");
+  } else {
+    card.classList.add("acerto-zerado");
+  }
+}
+
 function renderizarInventario() {
   const filtro = (document.getElementById("invFiltro")?.value || "").trim().toLowerCase();
   const fechado = state.inventarioStatus.toLowerCase() === "fechado";
@@ -1119,6 +1133,7 @@ function renderizarInventario() {
   document.getElementById("invKpiContado").textContent = totCont;
   document.getElementById("invKpiVendido").textContent = totVend;
   document.getElementById("invKpiValor").textContent = formatarMoeda(totVal);
+  atualizarCorCardAcerto(totVal, fechado);
 
   const visiveis = state.inventario.filter((i) => !filtro || `${i.codigo} ${i.descricao}`.toLowerCase().includes(filtro));
   const tbody = document.getElementById("invTabelaBody");

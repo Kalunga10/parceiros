@@ -284,6 +284,30 @@ html, body {
 }
 .kpi-card.highlight { background: var(--ds-navy-light); }
 .kpi-card.highlight .kpi-value { color: var(--ds-navy); }
+.kpi-card.acerto-pendente {
+  background: var(--ds-amber-bg);
+  border-color: #F59E0B;
+}
+.kpi-card.acerto-pendente .kpi-label,
+.kpi-card.acerto-pendente .kpi-value {
+  color: var(--ds-amber-text);
+}
+.kpi-card.acerto-zerado {
+  background: var(--ds-ok-bg);
+  border-color: #22C55E;
+}
+.kpi-card.acerto-zerado .kpi-label,
+.kpi-card.acerto-zerado .kpi-value {
+  color: var(--ds-ok-text);
+}
+.kpi-card.acerto-fechado {
+  background: #E2E8F0;
+  border-color: #64748B;
+}
+.kpi-card.acerto-fechado .kpi-label,
+.kpi-card.acerto-fechado .kpi-value {
+  color: #334155;
+}
 .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--ds-muted); letter-spacing: 0.04em; }
 .kpi-value { font-size: 18px; font-weight: 800; color: var(--ds-navy); overflow-wrap: anywhere; }
 
