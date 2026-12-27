@@ -706,40 +706,78 @@ function imprimirTabelaProdutos() {
 }
 
 // ==================== NOVO PEDIDO (novo_pedido.pyw) ====================
-function encontrarProdutoPorTermo(termo) {
-  const limpo = (termo || "").trim().toUpperCase();
+function buscarProdutoExatoPorCodigo(valor) {
+  const limpo = String(valor || "").trim().toUpperCase();
   if (!limpo) return null;
   const codigo = limpo.includes(" - ") ? limpo.split(" - ")[0].trim() : limpo;
-  return state.produtos.find((p) => p.codigo === codigo) ||
-         state.produtos.find((p) => p.codigo.includes(codigo) || p.nome.toUpperCase().includes(codigo));
+  return (
+    state.produtos.find(
+      (p) => String(p.codigo || "").trim().toUpperCase() === codigo && p.ativo !== false
+    ) || null
+  );
+}
+
+function encontrarProdutoPorTermo(termo) {
+  return buscarProdutoExatoPorCodigo(termo);
+}
+
+function obterLinhasPedidoValidas() {
+  return state.pedidoLinhas.filter((l) => Boolean(l.codigo));
+}
+
+function validarLinhasPedidoParaEnvio() {
+  const validas = obterLinhasPedidoValidas();
+  if (validas.length === 0) {
+    return { ok: false, motivo: "Informe pelo menos um produto cadastrado do catálogo." };
+  }
+  const invalidas = validas.filter(
+    (l) => !l.id || !buscarProdutoExatoPorCodigo(l.codigo)
+  );
+  if (invalidas.length > 0) {
+    return {
+      ok: false,
+      motivo: `Existem itens não cadastrados ou inativos no pedido: ${invalidas.map((l) => l.codigo).join(", ")}.`,
+    };
+  }
+  return { ok: true, validas };
 }
 
 function inserirBuscaNoCarrinho() {
   const inp = document.getElementById("pedBuscaRapida");
   const qtdInp = document.getElementById("pedBuscaQtd");
-  const termo = inp.value.trim();
-  const qtd = Math.max(1, parseInt(qtdInp.value, 10) || 1);
-  if (!termo) return inp.focus();
+  const termo = (inp?.value || "").trim();
+  const qtd = Math.max(1, parseInt(qtdInp?.value, 10) || 1);
+  if (!termo) return inp?.focus();
 
-  const prod = encontrarProdutoPorTermo(termo);
-  const codigo = prod ? prod.codigo : termo.split(" - ")[0].trim().toUpperCase();
+  const prod = buscarProdutoExatoPorCodigo(termo);
+  if (!prod) {
+    alert("Código não encontrado no catálogo. Selecione um produto válido.");
+    if (inp) {
+      inp.value = "";
+      inp.focus();
+    }
+    return;
+  }
 
-  const existente = state.pedidoLinhas.find((l) => l.codigo === codigo);
+  const existente = state.pedidoLinhas.find((l) => l.codigo === prod.codigo);
   if (existente) {
+    existente.id = prod.id;
+    existente.descricao = prod.nome;
+    existente.preco = prod.preco;
     existente.quantidade += qtd;
   } else if (state.pedidoLinhas.length > 0 && !state.pedidoLinhas[state.pedidoLinhas.length - 1].codigo) {
     const last = state.pedidoLinhas[state.pedidoLinhas.length - 1];
-    last.codigo = codigo;
-    last.descricao = prod ? prod.nome : "Item avulso";
-    last.preco = prod ? prod.preco : 0;
-    last.id = prod ? prod.id : null;
+    last.id = prod.id;
+    last.codigo = prod.codigo;
+    last.descricao = prod.nome;
+    last.preco = prod.preco;
     last.quantidade = qtd;
   } else {
     state.pedidoLinhas.push({
-      id: prod ? prod.id : null,
-      codigo,
-      descricao: prod ? prod.nome : "Item avulso",
-      preco: prod ? prod.preco : 0,
+      id: prod.id,
+      codigo: prod.codigo,
+      descricao: prod.nome,
+      preco: prod.preco,
       quantidade: qtd,
     });
   }
@@ -768,18 +806,37 @@ function removerLinhaPedido(idx) {
   renderizarLinhasPedido();
 }
 
-function atualizarLinhaPedido(idx, campo, valor) {
+function atualizarLinhaPedido(idx, campo, valor, inputEl = null) {
   const linha = state.pedidoLinhas[idx];
   if (!linha) return;
+
   if (campo === "codigo") {
-    const prod = encontrarProdutoPorTermo(valor);
-    linha.codigo = valor.includes(" - ") ? valor.split(" - ")[0].trim().toUpperCase() : valor.trim().toUpperCase();
-    linha.id = prod ? prod.id : null;
-    linha.descricao = prod ? prod.nome : (linha.codigo ? "Código livre / não cadastrado" : "—");
-    linha.preco = prod ? prod.preco : 0;
+    const texto = String(valor || "").trim();
+    if (!texto) {
+      linha.id = null;
+      linha.codigo = "";
+      linha.descricao = "—";
+      linha.preco = 0;
+      renderizarLinhasPedido();
+      return;
+    }
+
+    const prod = buscarProdutoExatoPorCodigo(texto);
+    if (!prod) {
+      alert(`O código "${texto}" não existe no catálogo e não será adicionado ao pedido.`);
+      if (inputEl) inputEl.value = linha.codigo || "";
+      renderizarLinhasPedido();
+      return;
+    }
+
+    linha.id = prod.id;
+    linha.codigo = prod.codigo;
+    linha.descricao = prod.nome;
+    linha.preco = prod.preco;
   } else if (campo === "quantidade") {
     linha.quantidade = Math.max(1, parseInt(valor, 10) || 1);
   }
+
   renderizarLinhasPedido();
 }
 
@@ -794,9 +851,10 @@ function renderizarLinhasPedido() {
         <td class="text-center fw-bold text-muted">#${idx + 1}</td>
         <td>
           <input type="text" class="ped-row-codigo" list="datalistProdutos" value="${codEsc}"
+            data-codigo-atual="${codEsc}"
             placeholder="Código ou modelo..." style="width:100%;"
             onchange="atualizarLinhaPedido(${idx}, 'codigo', this.value, this)"
-            onblur="if (this.value.trim() && this.value.trim().toUpperCase() !== '${codEsc}') atualizarLinhaPedido(${idx}, 'codigo', this.value, this)" />
+            onblur="const atual=(this.dataset.codigoAtual||'').toUpperCase(); const dig=this.value.trim().toUpperCase(); if(dig && dig!==atual) atualizarLinhaPedido(${idx}, 'codigo', this.value, this);" />
         </td>
         <td class="${l.preco > 0 ? "text-primary fw-bold" : "text-muted"}">${escaparHtml(l.descricao)}</td>
         <td><input type="text" class="frozen-input" value="${formatarMoeda(l.preco)}" readonly style="width:120px;" /></td>
@@ -810,7 +868,7 @@ function renderizarLinhasPedido() {
     `;
   }).join("");
 
-  const validos = state.pedidoLinhas.filter((l) => l.codigo);
+  const validos = state.pedidoLinhas.filter((l) => l.codigo && l.id);
   const totalUn = validos.reduce((s, l) => s + l.quantidade, 0);
   const totalVal = validos.reduce((s, l) => s + l.preco * l.quantidade, 0);
 
@@ -819,11 +877,12 @@ function renderizarLinhasPedido() {
 }
 
 function abrirResumoPedido() {
-  const validos = state.pedidoLinhas.filter((l) => l.codigo);
-  if (validos.length === 0) {
-    alert("Informe pelo menos um código de colchão.");
+  const validacao = validarLinhasPedidoParaEnvio();
+  if (!validacao.ok) {
+    alert(validacao.motivo);
     return;
   }
+  const validos = validacao.validas;
   const obs = document.getElementById("pedObs").value.trim();
   const totalUn = validos.reduce((s, l) => s + l.quantidade, 0);
   const totalVal = validos.reduce((s, l) => s + l.preco * l.quantidade, 0);
@@ -835,7 +894,7 @@ function abrirResumoPedido() {
         <tbody>
           ${validos.map((l) => `
             <tr>
-              <td>${l.codigo}</td><td>${l.descricao}</td>
+              <td>${escaparHtml(l.codigo)}</td><td>${escaparHtml(l.descricao)}</td>
               <td class="text-center">${l.quantidade}</td>
               <td class="text-right">${formatarMoeda(l.preco)}</td>
               <td class="text-right">${formatarMoeda(l.preco * l.quantidade)}</td>
@@ -844,14 +903,19 @@ function abrirResumoPedido() {
         </tbody>
       </table>
     </div>
-    ${obs ? `<p style="font-size:12px;"><b>Observações:</b> ${obs}</p>` : ""}
+    ${obs ? `<p style="font-size:12px;"><b>Observações:</b> ${escaparHtml(obs)}</p>` : ""}
     <div class="info-banner fw-bold">Total: ${validos.length} código(s) • ${totalUn} unidade(s) • ${formatarMoeda(totalVal)}</div>
   `;
   openModal("resumoPedidoModal");
 }
 
 async function confirmarEnvioPedido() {
-  const validos = state.pedidoLinhas.filter((l) => l.codigo);
+  const validacao = validarLinhasPedidoParaEnvio();
+  if (!validacao.ok) {
+    alert(validacao.motivo);
+    return;
+  }
+  const validos = validacao.validas;
   const obs = document.getElementById("pedObs").value.trim();
   const hoje = new Date();
   const prefixo = `${hoje.getFullYear()}${String(hoje.getMonth() + 1).padStart(2, "0")}${String(hoje.getDate()).padStart(2, "0")}`;
