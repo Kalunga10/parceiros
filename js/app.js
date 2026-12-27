@@ -58,6 +58,8 @@ const state = {
     email: "",
     limite_credito: 0,
     credito_usado: 0,
+    acerto_pendente_pagamento: false,
+    acerto_pendente_valor: 0,
   },
   produtos: [],
   produtosFiltrados: [],
@@ -416,6 +418,18 @@ function criarParticulasZzz() {
   }
 }
 
+function isAcertoPendentePagamento(parceiro) {
+  const p = parceiro || {};
+  const flag = Boolean(
+    p.acerto_pendente_pagamento ??
+      p.tem_acerto_fechado_pendente ??
+      p.pendente_pagamento ??
+      false
+  );
+  const valorPendente = Number(p.acerto_pendente_valor) || 0;
+  return flag || valorPendente > 0;
+}
+
 function atualizarHeaderParceiro() {
   const p = state.parceiro || {};
   const limite = Number(p.limite_credito) || 0;
@@ -423,9 +437,12 @@ function atualizarHeaderParceiro() {
   const disp = Math.max(0, limite - usado);
   const pct = limite > 0 ? Math.min(100, (usado / limite) * 100) : 0;
   const pctTexto = limite > 0 ? `${Math.round(pct)}%` : "—";
+  const pendentePagamento = isAcertoPendentePagamento(p);
+  const valorPendente = Number(p.acerto_pendente_valor) || 0;
 
   let estadoCredito = "ok";
   if (limite > 0 && usado >= limite) estadoCredito = "critico";
+  else if (pendentePagamento) estadoCredito = "pendente";
   else if (pct >= 75) estadoCredito = "alerta";
 
   const loja = escaparHtml(p.nome_fantasia || p.nome || "—");
@@ -434,6 +451,13 @@ function atualizarHeaderParceiro() {
   const endereco = escaparHtml(p.endereco || "—");
   const cidadeUf = escaparHtml([p.cidade, p.estado].filter(Boolean).join(" - ") || "—");
   const responsavel = escaparHtml(p.responsavel || "—");
+  const tituloBarra = pendentePagamento
+    ? escaparHtml(
+        valorPendente > 0
+          ? `Pendente de pagamento (${formatarMoeda(valorPendente)}) — aguardando confirmação do financeiro`
+          : "Pendente de pagamento — aguardando confirmação do financeiro"
+      )
+    : escaparHtml(`Uso do limite: ${pctTexto}`);
 
   const box = document.getElementById("parceiroBox");
   if (!box) return;
@@ -468,9 +492,9 @@ function atualizarHeaderParceiro() {
     <div class="parceiro-credito credito-${estadoCredito}">
       <div class="credito-linha">
         <span>Limite: <b>${formatarMoeda(limite)}</b></span>
-        <span>Uso: <b>${pctTexto}</b></span>
+        <span>${pendentePagamento ? '<b>Pendente de pagamento</b>' : `Uso: <b>${pctTexto}</b>`}</span>
       </div>
-      <div class="credito-bar" aria-hidden="true">
+      <div class="credito-bar" aria-hidden="true" title="${tituloBarra}">
         <div class="credito-bar-fill" style="width:${pct.toFixed(1)}%"></div>
       </div>
       <div class="credito-linha credito-valores">
@@ -554,6 +578,12 @@ async function aplicarAtualizacaoParceiroResposta(resp) {
     }
     if (resp.credito_usado !== undefined && resp.credito_usado !== null) {
       patch.credito_usado = Number(resp.credito_usado) || 0;
+    }
+    if (resp.acerto_pendente_pagamento !== undefined) {
+      patch.acerto_pendente_pagamento = Boolean(resp.acerto_pendente_pagamento);
+    }
+    if (resp.acerto_pendente_valor !== undefined && resp.acerto_pendente_valor !== null) {
+      patch.acerto_pendente_valor = Number(resp.acerto_pendente_valor) || 0;
     }
     if (Object.keys(patch).length > 0) {
       state.parceiro = { ...state.parceiro, ...patch };
