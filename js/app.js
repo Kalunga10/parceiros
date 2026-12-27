@@ -179,6 +179,25 @@ function closeModal(id) {
   if (el) el.classList.remove("open");
 }
 
+async function copiarTextoSeguro(texto) {
+  const val = String(texto || "");
+  if (!val) return;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(val);
+      return;
+    }
+  } catch {}
+  const ta = document.createElement("textarea");
+  ta.value = val;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+}
+
 // ==================== DADOS DE EXEMPLO (FALLBACK OFFLINE) ====================
 const MOCK_PRODUTOS = [
   { id: 1, codigo: "1010", nome: "Colchão Du'sono Ouro Pocket Queen", tipo: "Colchão", categoria: "OURO", preco: 2490.00, estoque: 12, ativo: true, detalhes: "Molas ensacadas individualmente, pillow top viscoelástico, 158x198x32cm." },
@@ -521,6 +540,37 @@ function confirmarSaida() {
   }
 }
 
+async function aplicarAtualizacaoParceiroResposta(resp) {
+  if (!resp || typeof resp !== "object") return false;
+  let mudou = false;
+
+  if (resp.parceiro && typeof resp.parceiro === "object") {
+    state.parceiro = { ...state.parceiro, ...resp.parceiro };
+    mudou = true;
+  } else {
+    const patch = {};
+    if (resp.limite_credito !== undefined && resp.limite_credito !== null) {
+      patch.limite_credito = Number(resp.limite_credito) || 0;
+    }
+    if (resp.credito_usado !== undefined && resp.credito_usado !== null) {
+      patch.credito_usado = Number(resp.credito_usado) || 0;
+    }
+    if (Object.keys(patch).length > 0) {
+      state.parceiro = { ...state.parceiro, ...patch };
+      mudou = true;
+    }
+  }
+
+  if (mudou) {
+    localStorage.setItem("dusono_parceiro", JSON.stringify(state.parceiro));
+    atualizarHeaderParceiro();
+    if (document.getElementById("vendasKpiLimite")) {
+      atualizarVendasKpis();
+    }
+  }
+  return mudou;
+}
+
 async function carregarParceiroApi() {
   if (!state.apiKey || !estaLogado()) return;
   try {
@@ -535,7 +585,9 @@ async function carregarParceiroApi() {
         atualizarVendasKpis();
       }
     }
-  } catch {}
+  } catch (err) {
+    console.warn("Falha ao sincronizar dados do parceiro:", err);
+  }
 }
 
 // ==================== PRODUTOS (produtos.pyw) ====================
@@ -577,16 +629,16 @@ function popularFiltrosProdutos() {
   if (!selTipo || !selCat) return;
 
   const tipos = [...new Set(state.produtos.map((p) => p.tipo).filter(Boolean))].sort();
-  selTipo.innerHTML = `<option value="">Todos os tipos</option>` + tipos.map((t) => `<option value="${t}">${t}</option>`).join("");
+  selTipo.innerHTML = `<option value="">Todos os tipos</option>` + tipos.map((t) => `<option value="${escaparHtml(t)}">${escaparHtml(t)}</option>`).join("");
 
   const cats = [...new Set(state.produtos.map((p) => p.categoria).filter(Boolean))].sort();
-  selCat.innerHTML = `<option value="">Todas</option>` + cats.map((c) => `<option value="${c}">${c}</option>`).join("");
+  selCat.innerHTML = `<option value="">Todas</option>` + cats.map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("");
 }
 
 function popularDatalistProdutos() {
   const dl = document.getElementById("datalistProdutos");
   if (!dl) return;
-  dl.innerHTML = state.produtos.map((p) => `<option value="${p.codigo} - ${p.nome}">`).join("");
+  dl.innerHTML = state.produtos.map((p) => `<option value="${escaparHtml(p.codigo)} - ${escaparHtml(p.nome)}">`).join("");
 }
 
 function extrairCodigoBuscaProduto(valor) {
@@ -665,19 +717,19 @@ function renderizarProdutosGrid() {
   }
 
   grid.innerHTML = pagItens.map((p) => `
-    <div class="produto-card" onclick="abrirDetalheProduto(${p.id})">
+    <div class="produto-card" onclick="abrirDetalheProduto(${Number(p.id)})">
       <div class="produto-img-box">
-        ${p.imagem_url ? `<img src="${p.imagem_url}" alt="${p.nome}" />` : `<span>${p.codigo}</span>`}
+        ${p.imagem_url ? `<img src="${escaparHtml(p.imagem_url)}" alt="${escaparHtml(p.nome)}" />` : `<span>${escaparHtml(p.codigo)}</span>`}
       </div>
       <div class="produto-meta">
-        <span class="produto-sku">${p.codigo}</span>
+        <span class="produto-sku">${escaparHtml(p.codigo)}</span>
         <span class="${p.ativo ? "badge-ativo" : "badge-inativo"}">${p.ativo ? "ATIVO" : "INATIVO"}</span>
       </div>
       <div class="produto-preco">${formatarMoeda(p.preco)}</div>
-      <div class="produto-nome">${p.nome}</div>
+      <div class="produto-nome">${escaparHtml(p.nome)}</div>
       <div class="produto-foot">
         <span class="${p.estoque > 0 ? "estoque-ok" : "estoque-zero"}">${p.estoque > 0 ? `Estoque: ${p.estoque}` : "Sem estoque"}</span>
-        <span class="text-muted">${p.tipo} • ${p.categoria}</span>
+        <span class="text-muted">${escaparHtml(p.tipo)} • ${escaparHtml(p.categoria)}</span>
       </div>
     </div>
   `).join("");
@@ -694,12 +746,12 @@ function abrirDetalheProduto(id) {
   document.getElementById("detProdTitle").textContent = `${p.codigo} — ${p.nome}`;
   document.getElementById("detProdBody").innerHTML = `
     <div class="produto-img-box" style="height:160px;">
-      ${p.imagem_url ? `<img src="${p.imagem_url}" alt="${p.nome}" />` : `<span>${p.codigo}</span>`}
+      ${p.imagem_url ? `<img src="${escaparHtml(p.imagem_url)}" alt="${escaparHtml(p.nome)}" />` : `<span>${escaparHtml(p.codigo)}</span>`}
     </div>
-    <div class="text-muted" style="font-size:12px; font-weight:700;">${p.categoria} • ${p.tipo} • ${p.estoque > 0 ? `Estoque: ${p.estoque} un.` : "Sem estoque"}</div>
-    <h2 style="font-size:18px; color:var(--text);">${p.nome}</h2>
+    <div class="text-muted" style="font-size:12px; font-weight:700;">${escaparHtml(p.categoria)} • ${escaparHtml(p.tipo)} • ${p.estoque > 0 ? `Estoque: ${p.estoque} un.` : "Sem estoque"}</div>
+    <h2 style="font-size:18px; color:var(--text);">${escaparHtml(p.nome)}</h2>
     <div class="info-banner" style="font-size:20px; font-weight:800;">${formatarMoeda(p.preco)}</div>
-    <p style="font-size:13px; color:var(--text);">${p.detalhes}</p>
+    <p style="font-size:13px; color:var(--text);">${escaparHtml(p.detalhes)}</p>
   `;
   openModal("detalheProdutoModal");
 }
@@ -952,6 +1004,10 @@ async function confirmarEnvioPedido() {
     state.pedidoLinhas = [];
     document.getElementById("pedObs").value = "";
     adicionarLinhaPedido(false);
+
+    await aplicarAtualizacaoParceiroResposta(resp);
+    await carregarParceiroApi();
+
     alert(`Pedido ${resp.numero || numero} registado com sucesso!`);
     navegar("acompanhar-pedidos");
   } catch (err) {
@@ -1024,12 +1080,12 @@ function renderizarTabelaPedidos() {
     const st = p.status || "Criado";
     return `
       <tr>
-        <td class="fw-bold">${p.numero || "—"}</td>
-        <td>${p.criado_em || p.dia_criacao || "—"}</td>
+        <td class="fw-bold">${escaparHtml(p.numero || "—")}</td>
+        <td>${escaparHtml(p.criado_em || p.dia_criacao || "—")}</td>
         <td class="text-center">${itens.length}</td>
         <td class="text-center">${un}</td>
         <td class="text-right fw-bold">${formatarMoeda(p.total_congelado)}</td>
-        <td class="text-center"><span class="status-badge ${statusClass(st)}">${st}</span></td>
+        <td class="text-center"><span class="status-badge ${statusClass(st)}">${escaparHtml(st)}</span></td>
         <td class="text-center"><button class="btn-secondary" onclick="abrirDetalhesPedido(${idx})">Detalhes</button></td>
       </tr>
     `;
@@ -1046,13 +1102,13 @@ function abrirDetalhesPedido(idx) {
   document.getElementById("detPedidoTitle").textContent = `Detalhes do Pedido — ${p.numero || "—"}`;
   document.getElementById("detPedidoBody").innerHTML = `
     <div class="info-banner">
-      <b>Pedido:</b> ${p.numero || "—"} • <b>Status:</b> ${p.status || "Criado"} • <b>Data:</b> ${p.criado_em || "—"}<br>
-      <b>Loja:</b> ${p.loja_nome || state.parceiro.nome} • <b>CNPJ:</b> ${p.parceiro_cnpj || state.parceiro.cnpj}
+      <b>Pedido:</b> ${escaparHtml(p.numero || "—")} • <b>Status:</b> ${escaparHtml(p.status || "Criado")} • <b>Data:</b> ${escaparHtml(p.criado_em || "—")}<br>
+      <b>Loja:</b> ${escaparHtml(p.loja_nome || state.parceiro.nome)} • <b>CNPJ:</b> ${escaparHtml(p.parceiro_cnpj || state.parceiro.cnpj)}
     </div>
     ${mostrarNf ? `
       <div class="nf-box">
-        <div><b>NF-e:</b> <code style="font-family:Consolas,monospace;">${formatarChaveNfe(chave)}</code></div>
-        <button class="btn-secondary" onclick="navigator.clipboard.writeText('${chave}'); alert('Chave copiada!');">Copiar chave</button>
+        <div><b>NF-e:</b> <code style="font-family:Consolas,monospace;">${escaparHtml(formatarChaveNfe(chave))}</code></div>
+        <button class="btn-secondary" onclick="copiarTextoSeguro('${escaparHtml(chave)}').then(() => alert('Chave copiada!'));">Copiar chave</button>
       </div>
     ` : ""}
     <div class="table-wrap">
@@ -1061,12 +1117,12 @@ function abrirDetalhesPedido(idx) {
         <tbody>
           ${(p.itens || []).map((i) => {
             const sub = i.subtotal ?? (Number(i.preco_congelado) * Number(i.quantidade));
-            return `<tr><td>${i.codigo}</td><td>${i.descricao}</td><td class="text-center">${i.quantidade}</td><td class="text-right">${formatarMoeda(i.preco_congelado)}</td><td class="text-right">${formatarMoeda(sub)}</td></tr>`;
+            return `<tr><td>${escaparHtml(i.codigo)}</td><td>${escaparHtml(i.descricao)}</td><td class="text-center">${i.quantidade}</td><td class="text-right">${formatarMoeda(i.preco_congelado)}</td><td class="text-right">${formatarMoeda(sub)}</td></tr>`;
           }).join("")}
         </tbody>
       </table>
     </div>
-    ${p.obs ? `<p style="font-size:12px;"><b>Observações:</b> ${p.obs}</p>` : ""}
+    ${p.obs ? `<p style="font-size:12px;"><b>Observações:</b> ${escaparHtml(p.obs)}</p>` : ""}
     <div class="fw-bold text-primary">Total Congelado: ${formatarMoeda(p.total_congelado)}</div>
   `;
 
@@ -1083,10 +1139,12 @@ function abrirDetalhesPedido(idx) {
 async function confirmarEntregaPedido(pedidoId) {
   if (!confirm("Confirma o recebimento deste pedido?")) return;
   try {
-    await apiFetch(`/api/v1/pedidos/${pedidoId}/confirmar-entrega/`, { method: "POST" });
+    const resp = await apiFetch(`/api/v1/pedidos/${pedidoId}/confirmar-entrega/`, { method: "POST" });
+    await aplicarAtualizacaoParceiroResposta(resp);
+    await carregarParceiroApi();
     alert("Entrega confirmada com sucesso.");
     closeModal("detalhesPedidoModal");
-    carregarPedidosApi(true);
+    await carregarPedidosApi(true);
   } catch (err) {
     alert(`Falha ao confirmar entrega: ${err.message}`);
   }
@@ -1158,10 +1216,10 @@ function renderizarVendasTabela() {
   }
   tbody.innerHTML = state.vendas.map((v) => `
     <tr>
-      <td>${v.data_formatada || v.data}</td>
+      <td>${escaparHtml(v.data_formatada || v.data)}</td>
       <td class="text-center">${v.quantidade || 0}</td>
       <td class="text-right fw-bold">${formatarMoeda(v.valor)}</td>
-      <td>${v.observacao || "—"}</td>
+      <td>${escaparHtml(v.observacao || "—")}</td>
     </tr>
   `).join("");
 }
@@ -1289,15 +1347,16 @@ function renderizarInventario() {
   tbody.innerHTML = visiveis.map((i) => {
     const vend = Math.max(0, i.qtd_pedida - i.qtd_contada);
     const val = vend * i.preco_acerto;
+    const codEsc = escaparHtml(i.codigo);
     return `
       <tr>
-        <td class="fw-bold">${i.codigo}</td>
-        <td>${i.descricao}</td>
+        <td class="fw-bold">${codEsc}</td>
+        <td>${escaparHtml(i.descricao)}</td>
         <td class="text-center">${i.qtd_pedida}</td>
         <td class="text-center">
           <input type="number" min="0" value="${i.qtd_contada}" ${fechado ? "disabled" : ""}
             style="width:76px; text-align:center;"
-            onchange="atualizarContagemItem('${i.codigo}', this.value)" />
+            onchange="atualizarContagemItem('${codEsc}', this.value)" />
         </td>
         <td class="text-center fw-bold">${vend}</td>
         <td class="text-right">${formatarMoeda(i.preco_acerto)}</td>
@@ -1359,21 +1418,7 @@ async function fecharAcertoInventario() {
     });
     state.inventarioStatus = resp?.status || "Fechado";
 
-    if (resp && (resp.credito_usado !== undefined || resp.limite_credito !== undefined)) {
-      state.parceiro = {
-        ...state.parceiro,
-        ...(resp.limite_credito !== undefined && resp.limite_credito !== null
-          ? { limite_credito: Number(resp.limite_credito) || 0 }
-          : {}),
-        ...(resp.credito_usado !== undefined && resp.credito_usado !== null
-          ? { credito_usado: Number(resp.credito_usado) || 0 }
-          : {}),
-      };
-      localStorage.setItem("dusono_parceiro", JSON.stringify(state.parceiro));
-      atualizarHeaderParceiro();
-      atualizarVendasKpis();
-    }
-
+    await aplicarAtualizacaoParceiroResposta(resp);
     await carregarParceiroApi();
     renderizarInventario();
     alert(`Inventário fechado (${periodo}). Total a acertar: ${formatarMoeda(total_acerto)}.`);
@@ -1402,21 +1447,21 @@ function toggleSenhaInput(inputId, btn) {
 
 function salvarApiKeyPerfil() {
   const key = document.getElementById("perfApiKey").value.trim();
-  const status = document.getElementById("perfStatusKey");
+  const statusEl = document.getElementById("perfStatusKey");
   if (!key) {
     alert("A API Key não pode ficar vazia.");
     return;
   }
   state.apiKey = key;
   localStorage.setItem("dusono_api_key", key);
-  status.textContent = "API Key atualizada com sucesso.";
-  status.style.color = "var(--success)";
+  statusEl.textContent = "API Key atualizada com sucesso.";
+  statusEl.style.color = "var(--success)";
 }
 
 async function rotacionarApiKeyPerfil() {
   if (!confirm("Deseja gerar uma nova API Key? A chave atual deixará de funcionar imediatamente.")) return;
-  const status = document.getElementById("perfStatusKey");
-  status.textContent = "Rotacionando API Key...";
+  const statusEl = document.getElementById("perfStatusKey");
+  statusEl.textContent = "Rotacionando API Key...";
   try {
     const data = await apiFetch("/api/v1/perfil/rotacionar-api-key", {
       method: "POST",
@@ -1427,11 +1472,11 @@ async function rotacionarApiKeyPerfil() {
     state.apiKey = nova;
     localStorage.setItem("dusono_api_key", nova);
     document.getElementById("perfApiKey").value = nova;
-    status.textContent = "API Key rotacionada com sucesso.";
-    status.style.color = "var(--success)";
+    statusEl.textContent = "API Key rotacionada com sucesso.";
+    statusEl.style.color = "var(--success)";
   } catch (err) {
-    status.textContent = err.message;
-    status.style.color = "var(--error)";
+    statusEl.textContent = err.message;
+    statusEl.style.color = "var(--error)";
   }
 }
 
@@ -1439,13 +1484,13 @@ async function trocarSenhaPerfil() {
   const atual = document.getElementById("perfSenhaAtual").value;
   const nova = document.getElementById("perfSenhaNova").value;
   const conf = document.getElementById("perfSenhaConf").value;
-  const status = document.getElementById("perfStatusSenha");
+  const statusEl = document.getElementById("perfStatusSenha");
 
   if (!atual || !nova || !conf) return alert("Preencha todos os campos de senha.");
   if (nova.length < 6) return alert("A nova senha deve ter pelo menos 6 caracteres.");
   if (nova !== conf) return alert("A nova senha e a confirmação não conferem.");
 
-  status.textContent = "Salvando nova senha...";
+  statusEl.textContent = "Salvando nova senha...";
   try {
     const data = await apiFetch("/api/v1/perfil/trocar-senha", {
       method: "POST",
@@ -1454,11 +1499,11 @@ async function trocarSenhaPerfil() {
     document.getElementById("perfSenhaAtual").value = "";
     document.getElementById("perfSenhaNova").value = "";
     document.getElementById("perfSenhaConf").value = "";
-    status.textContent = data.message || "Senha alterada com sucesso!";
-    status.style.color = "var(--success)";
+    statusEl.textContent = data.message || "Senha alterada com sucesso!";
+    statusEl.style.color = "var(--success)";
   } catch (err) {
-    status.textContent = err.message;
-    status.style.color = "var(--error)";
+    statusEl.textContent = err.message;
+    statusEl.style.color = "var(--error)";
   }
 }
 
