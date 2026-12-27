@@ -531,6 +531,9 @@ async function carregarParceiroApi() {
       state.parceiro = { ...state.parceiro, ...dados };
       localStorage.setItem("dusono_parceiro", JSON.stringify(state.parceiro));
       atualizarHeaderParceiro();
+      if (document.getElementById("vendasKpiLimite")) {
+        atualizarVendasKpis();
+      }
     }
   } catch {}
 }
@@ -1110,12 +1113,19 @@ function atualizarVendasKpis() {
   const disp = limite > 0 ? Math.max(0, limite - usado) : 0;
   const pct = limite > 0 ? ((usado / limite) * 100).toFixed(1) + "%" : "—";
 
-  document.getElementById("vendasKpiLimite").textContent = formatarMoeda(limite);
-  document.getElementById("vendasKpiUsado").textContent = formatarMoeda(usado);
-  document.getElementById("vendasKpiDisp").textContent = formatarMoeda(disp);
-  document.getElementById("vendasKpiPct").textContent = pct;
-  document.getElementById("vendasInfoLoja").textContent = `Loja: ${state.parceiro.nome} (${state.parceiro.cidade} - ${state.parceiro.estado})`;
-  document.getElementById("vendasInfoCnpj").textContent = `CNPJ: ${state.parceiro.cnpj}`;
+  const elLimite = document.getElementById("vendasKpiLimite");
+  const elUsado = document.getElementById("vendasKpiUsado");
+  const elDisp = document.getElementById("vendasKpiDisp");
+  const elPct = document.getElementById("vendasKpiPct");
+  const elLoja = document.getElementById("vendasInfoLoja");
+  const elCnpj = document.getElementById("vendasInfoCnpj");
+
+  if (elLimite) elLimite.textContent = formatarMoeda(limite);
+  if (elUsado) elUsado.textContent = formatarMoeda(usado);
+  if (elDisp) elDisp.textContent = formatarMoeda(disp);
+  if (elPct) elPct.textContent = pct;
+  if (elLoja) elLoja.textContent = `Loja: ${state.parceiro.nome} (${state.parceiro.cidade} - ${state.parceiro.estado})`;
+  if (elCnpj) elCnpj.textContent = `CNPJ: ${state.parceiro.cnpj}`;
 }
 
 async function carregarVendasApi(silencioso = false) {
@@ -1343,11 +1353,28 @@ async function fecharAcertoInventario() {
   });
   const total_acerto = itens.reduce((s, i) => s + i.valor_acerto, 0);
   try {
-    await apiFetch("/api/v1/estoques/acerto/fechar/", {
+    const resp = await apiFetch("/api/v1/estoques/acerto/fechar/", {
       method: "POST",
       body: JSON.stringify({ periodo, itens, total_acerto }),
     });
-    state.inventarioStatus = "Fechado";
+    state.inventarioStatus = resp?.status || "Fechado";
+
+    if (resp && (resp.credito_usado !== undefined || resp.limite_credito !== undefined)) {
+      state.parceiro = {
+        ...state.parceiro,
+        ...(resp.limite_credito !== undefined && resp.limite_credito !== null
+          ? { limite_credito: Number(resp.limite_credito) || 0 }
+          : {}),
+        ...(resp.credito_usado !== undefined && resp.credito_usado !== null
+          ? { credito_usado: Number(resp.credito_usado) || 0 }
+          : {}),
+      };
+      localStorage.setItem("dusono_parceiro", JSON.stringify(state.parceiro));
+      atualizarHeaderParceiro();
+      atualizarVendasKpis();
+    }
+
+    await carregarParceiroApi();
     renderizarInventario();
     alert(`Inventário fechado (${periodo}). Total a acertar: ${formatarMoeda(total_acerto)}.`);
   } catch (err) {
