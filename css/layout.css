@@ -260,6 +260,18 @@ html, body {
 .credito-critico .credito-bar-fill { background: #DC2626; }
 .credito-critico .credito-valores b { color: var(--ds-danger-text); }
 
+
+.credito-pendente {
+  background: var(--ds-amber-bg);
+  border-color: #EAB308;
+}
+.credito-pendente .credito-bar-fill {
+  background: #EAB308;
+}
+.credito-pendente .credito-valores b {
+  color: var(--ds-amber-text);
+}
+
 /* Home Banner */
 .home-banner {
   position: relative;
