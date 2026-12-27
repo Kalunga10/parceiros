@@ -438,7 +438,13 @@ function atualizarHeaderParceiro() {
   const pct = limite > 0 ? Math.min(100, (usado / limite) * 100) : 0;
   const pctTexto = limite > 0 ? `${Math.round(pct)}%` : "—";
   const pendentePagamento = isAcertoPendentePagamento(p);
-  const valorPendente = Number(p.acerto_pendente_valor) || 0;
+  const valorPendenteRaw = Math.max(0, Number(p.acerto_pendente_valor) || 0);
+  const valorPendenteUsado = limite > 0 ? Math.min(usado, valorPendenteRaw) : 0;
+  const usadoSemPendencia = Math.max(0, usado - valorPendenteUsado);
+  const pctUsadoSemPendencia = limite > 0 ? Math.min(100, (usadoSemPendencia / limite) * 100) : 0;
+  const pctPendente = limite > 0
+    ? Math.min(Math.max(0, 100 - pctUsadoSemPendencia), (valorPendenteUsado / limite) * 100)
+    : 0;
 
   let estadoCredito = "ok";
   if (limite > 0 && usado >= limite) estadoCredito = "critico";
@@ -453,8 +459,8 @@ function atualizarHeaderParceiro() {
   const responsavel = escaparHtml(p.responsavel || "—");
   const tituloBarra = pendentePagamento
     ? escaparHtml(
-        valorPendente > 0
-          ? `Pendente de pagamento (${formatarMoeda(valorPendente)}) — aguardando confirmação do financeiro`
+        valorPendenteRaw > 0
+          ? `Usado: ${formatarMoeda(usadoSemPendencia)} • Pendente de pagamento: ${formatarMoeda(valorPendenteRaw)}`
           : "Pendente de pagamento — aguardando confirmação do financeiro"
       )
     : escaparHtml(`Uso do limite: ${pctTexto}`);
@@ -494,8 +500,9 @@ function atualizarHeaderParceiro() {
         <span>Limite: <b>${formatarMoeda(limite)}</b></span>
         <span>${pendentePagamento ? '<b>Pendente de pagamento</b>' : `Uso: <b>${pctTexto}</b>`}</span>
       </div>
-      <div class="credito-bar" aria-hidden="true" title="${tituloBarra}">
-        <div class="credito-bar-fill" style="width:${pct.toFixed(1)}%"></div>
+      <div class="credito-bar credito-bar-split" aria-hidden="true" title="${tituloBarra}">
+        <div class="credito-bar-usado" style="width:${pctUsadoSemPendencia.toFixed(1)}%"></div>
+        <div class="credito-bar-pendente" style="width:${pctPendente.toFixed(1)}%"></div>
       </div>
       <div class="credito-linha credito-valores">
         <span>Usado: <b>${formatarMoeda(usado)}</b></span>

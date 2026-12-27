@@ -243,6 +243,23 @@ html, body {
   transition: width 0.25s ease;
 }
 
+.credito-bar-split {
+  display: flex;
+  align-items: stretch;
+}
+
+.credito-bar-usado {
+  height: 100%;
+  background: #16A34A;
+  transition: width 0.25s ease;
+}
+
+.credito-bar-pendente {
+  height: 100%;
+  background: #EAB308;
+  transition: width 0.25s ease;
+}
+
 .credito-ok .credito-bar-fill { background: #16A34A; }
 .credito-ok .credito-valores b:last-child { color: var(--ds-ok-text); }
 
@@ -258,19 +275,15 @@ html, body {
   border-color: #EF4444;
 }
 .credito-critico .credito-bar-fill { background: #DC2626; }
+.credito-critico .credito-bar-usado { background: #DC2626; }
 .credito-critico .credito-valores b { color: var(--ds-danger-text); }
-
 
 .credito-pendente {
   background: var(--ds-amber-bg);
   border-color: #EAB308;
 }
-.credito-pendente .credito-bar-fill {
-  background: #EAB308;
-}
-.credito-pendente .credito-valores b {
-  color: var(--ds-amber-text);
-}
+.credito-pendente .credito-bar-fill { background: #EAB308; }
+.credito-pendente .credito-valores b { color: var(--ds-amber-text); }
 
 /* Home Banner */
 .home-banner {
