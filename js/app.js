@@ -80,6 +80,15 @@ function formatarMoeda(valor) {
   return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+function escaparHtml(valor) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function normalizarBaseUrl(url) {
   let clean = (url || "").trim().replace(/\/+$/, "");
   if (!clean) return DEFAULT_API_BASE_URL;
@@ -389,26 +398,67 @@ function criarParticulasZzz() {
 }
 
 function atualizarHeaderParceiro() {
-  const p = state.parceiro;
+  const p = state.parceiro || {};
   const limite = Number(p.limite_credito) || 0;
   const usado = Number(p.credito_usado) || 0;
   const disp = Math.max(0, limite - usado);
-  const pct = limite > 0 ? Math.round((usado / limite) * 100) : 0;
-  const corUsado = limite > 0 && usado >= limite ? "var(--error)" : "var(--primary)";
-  const corDisp = disp > 0 ? "var(--success-fg)" : "var(--error)";
+  const pct = limite > 0 ? Math.min(100, (usado / limite) * 100) : 0;
+  const pctTexto = limite > 0 ? `${Math.round(pct)}%` : "—";
+
+  let estadoCredito = "ok";
+  if (limite > 0 && usado >= limite) estadoCredito = "critico";
+  else if (pct >= 75) estadoCredito = "alerta";
+
+  const loja = escaparHtml(p.nome_fantasia || p.nome || "—");
+  const cnpj = escaparHtml(p.cnpj || "—");
+  const telefone = escaparHtml(p.telefone || "—");
+  const endereco = escaparHtml(p.endereco || "—");
+  const cidadeUf = escaparHtml([p.cidade, p.estado].filter(Boolean).join(" - ") || "—");
+  const responsavel = escaparHtml(p.responsavel || "—");
 
   const box = document.getElementById("parceiroBox");
   if (!box) return;
+
   box.innerHTML = `
-    <div class="parceiro-field"><span>Loja:</span> <b>${p.nome_fantasia || p.nome}</b></div>
-    <div class="parceiro-field"><span>CNPJ:</span> <b>${p.cnpj || "—"}</b></div>
-    <div class="parceiro-field"><span>Telefone:</span> <b>${p.telefone || "—"}</b></div>
-    <div class="parceiro-field"><span>Limite de crédito:</span> <b>${formatarMoeda(limite)}</b></div>
-    <div class="parceiro-field"><span>Endereço:</span> <b>${p.endereco || "—"}</b></div>
-    <div class="parceiro-field"><span>Cidade/UF:</span> <b>${p.cidade || "—"} - ${p.estado || "—"}</b></div>
-    <div class="parceiro-field"><span>Responsável:</span> <b>${p.responsavel || "—"}</b></div>
-    <div class="parceiro-field"><span>Crédito usado:</span> <b style="color:${corUsado}">${formatarMoeda(usado)}${limite > 0 ? ` (${pct}%)` : ""}</b></div>
-    ${limite > 0 ? `<div class="parceiro-field"><span>Disponível:</span> <b style="color:${corDisp}">${formatarMoeda(disp)}</b></div>` : ""}
+    <div class="parceiro-logo-wrap" onclick="navegar('home')" title="Início">
+      <img
+        src="imgs/logo_dusono.png"
+        alt="Du'sono Colchões e Estofados"
+        class="parceiro-logo-img"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+      />
+      <div class="header-logo" style="display:none;">
+        <span class="header-logo-title">Du'sono</span>
+        <span class="header-logo-sub">COLCHÕES E ESTOFADOS</span>
+      </div>
+    </div>
+
+    <div class="parceiro-identidade">
+      <div class="parceiro-topo">
+        <strong class="parceiro-loja">${loja}</strong>
+        <span class="parceiro-cnpj">CNPJ: ${cnpj}</span>
+      </div>
+      <div class="parceiro-meta-grid">
+        <div class="parceiro-field"><span>Responsável:</span> <b>${responsavel}</b></div>
+        <div class="parceiro-field"><span>Telefone:</span> <b>${telefone}</b></div>
+        <div class="parceiro-field"><span>Endereço:</span> <b>${endereco}</b></div>
+        <div class="parceiro-field"><span>Cidade/UF:</span> <b>${cidadeUf}</b></div>
+      </div>
+    </div>
+
+    <div class="parceiro-credito credito-${estadoCredito}">
+      <div class="credito-linha">
+        <span>Limite: <b>${formatarMoeda(limite)}</b></span>
+        <span>Uso: <b>${pctTexto}</b></span>
+      </div>
+      <div class="credito-bar" aria-hidden="true">
+        <div class="credito-bar-fill" style="width:${pct.toFixed(1)}%"></div>
+      </div>
+      <div class="credito-linha credito-valores">
+        <span>Usado: <b>${formatarMoeda(usado)}</b></span>
+        <span>Disponível: <b>${formatarMoeda(disp)}</b></span>
+      </div>
+    </div>
   `;
 }
 
