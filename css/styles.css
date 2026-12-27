@@ -85,6 +85,17 @@ body {
   position: relative;
   overflow: hidden;
   padding: 8px 16px;
+  border-radius: 10px;
+}
+
+.login-logo-img {
+  display: block;
+  max-width: 240px;
+  max-height: 84px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  -webkit-box-reflect: below 4px linear-gradient(transparent 55%, rgba(27, 35, 128, 0.28));
 }
 
 .logo-fallback {
@@ -95,8 +106,10 @@ body {
   position: relative;
   overflow: hidden;
   display: inline-block;
+  -webkit-box-reflect: below 4px linear-gradient(transparent 55%, rgba(27, 35, 128, 0.24));
 }
 
+.logo-shimmer-wrap::after,
 .logo-fallback::after {
   content: "";
   position: absolute;
@@ -111,6 +124,7 @@ body {
     rgba(92, 107, 192, 0) 100%
   );
   animation: shimmerSweep 2.6s ease-in-out infinite;
+  pointer-events: none;
 }
 
 @keyframes shimmerSweep {
@@ -202,6 +216,7 @@ input[type="password"],
 input[type="number"],
 input[type="date"],
 input[type="month"],
+input[type="url"],
 select,
 textarea {
   background: #F8FAFC;
