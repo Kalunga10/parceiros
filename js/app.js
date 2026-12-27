@@ -347,7 +347,7 @@ function atualizarStatusKeyLogin() {
   const btn = document.getElementById("btnOpenKeyModal");
   if (!lbl || !btn) return;
   const host = state.apiUrl.replace(/^https?:\/\//, "").split("/")[0];
-  const perfilTxt = getPerfilLogin() === "fabrica" ? "Fábrica" : "Logista";
+  const perfilTxt = getPerfilLogin() === "fabrica" ? "Fábrica" : "Lojista";
   if (state.apiKey) {
     lbl.textContent = `● ${perfilTxt} OK · ${host}`;
     lbl.className = "status-label status-ok";
